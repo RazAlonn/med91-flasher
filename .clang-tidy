@@ -1,0 +1,17 @@
+---
+Checks: >
+  -*,
+  bugprone-use-after-move,
+  bugprone-unused-return-value,
+  cppcoreguidelines-narrowing-conversions,
+  cppcoreguidelines-slicing,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  cppcoreguidelines-pro-type-member-init
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(^|[\\/])(src|tests)[\\/]'
+FormatStyle: none
+ExtraArgs:
+  - '--target=i686-pc-windows-msvc'
+  - '-Wno-unused-command-line-argument'
+...

@@ -1,0 +1,3271 @@
+[
+  {
+    "group": 1,
+    "field": 0,
+    "name": "General",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 1,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 1,
+    "field": 2,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -48.0...+143.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 1,
+    "field": 3,
+    "name": "Lambda Control Bank 1",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %\nSpecification: -10.0...+10.0 %"
+  },
+  {
+    "group": 1,
+    "field": 4,
+    "name": "Basic Setting Requirements",
+    "unit": "",
+    "spec": "xxxxxxx1 = Coolant Temperature above 80 °C\nxxxxxx1x = Engine Speed below 2000 RPM\nxxxxx1xx = Throttle Valve closed\nxxxx1xxx = Lambda Control OK\nxxx1xxxx = Idle Switch closed\nxx1xxxxx = Air Conditioning Compressor OFF\nx1xxxxxx = Catalytic Converter above 380 °C\n1xxxxxxx = No Diagnostic Trouble Codes (DTCs) detected by On Board Diagnostic (OBD)"
+  },
+  {
+    "group": 2,
+    "field": 0,
+    "name": "General",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 2,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 2,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 2,
+    "field": 3,
+    "name": "Injection Timing",
+    "unit": "",
+    "spec": "Range: 0.0...20.0 ms\nSpecification (Idle): 0.5...1.5 ms"
+  },
+  {
+    "group": 2,
+    "field": 4,
+    "name": "Mass Air Flow Sensor (G70)",
+    "unit": "",
+    "spec": "Range: 0.0...250.0 g/s\nSpecification (Load): min. 160.0 g/s"
+  },
+  {
+    "group": 3,
+    "field": 0,
+    "name": "General",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 3,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 3,
+    "field": 2,
+    "name": "Mass Air Flow Sensor (G70)",
+    "unit": "",
+    "spec": "Range: 0.0...250.0 g/s\nSpecification (Load): min. 160.0 g/s"
+  },
+  {
+    "group": 3,
+    "field": 3,
+    "name": "Throttle Valve Angle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 0.0...3.0 %"
+  },
+  {
+    "group": 3,
+    "field": 4,
+    "name": "Ignition Timing Angle",
+    "unit": "",
+    "spec": "Range: -20.0...+50.0 °BTDC"
+  },
+  {
+    "group": 4,
+    "field": 0,
+    "name": "General",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 4,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 4,
+    "field": 2,
+    "name": "Battery Voltage (Terminal 30)",
+    "unit": "",
+    "spec": "Specification: 11.0...15.0 V"
+  },
+  {
+    "group": 4,
+    "field": 3,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 4,
+    "field": 4,
+    "name": "Intake Air Temperature (G42)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): < +80.0 °C (max. +115.0 °C)"
+  },
+  {
+    "group": 5,
+    "field": 0,
+    "name": "General",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 5,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 5,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 5,
+    "field": 3,
+    "name": "Vehicle Speed",
+    "unit": "",
+    "spec": "Range: 0.0...300.0 km/h"
+  },
+  {
+    "group": 5,
+    "field": 4,
+    "name": "Load Status",
+    "unit": "",
+    "spec": "Range: Idle/Partial Throttle/Wide Open Throttle (WOT)/Enrichment/Deceleration"
+  },
+  {
+    "group": 6,
+    "field": 0,
+    "name": "General",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 6,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 6,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 6,
+    "field": 3,
+    "name": "Intake Air Temperature (G42)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): < +80.0 °C (max. +115.0 °C)"
+  },
+  {
+    "group": 6,
+    "field": 4,
+    "name": "Altitude Correction Factor",
+    "unit": "",
+    "spec": "Range: -50.0...+20.0 %\n\n0.0 % = 0 m\n-50.0 % = 5000 m\n+20.0 % = -2000 m"
+  },
+  {
+    "group": 7,
+    "field": 0,
+    "name": "General",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 7,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 7,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 7,
+    "field": 3,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 7,
+    "field": 4,
+    "name": "Operating Mode",
+    "unit": "",
+    "spec": "x00xxxx? = Homogenous (Lambda = 1)\nx00xxx?x = Homogenous (Lean)\nx00xx?xx = Homogenous/Stratified\nx00x?xxx = Stratified\nx00?xxxx = Stratified (CAT Heating)\n?00xxxxx = Knock Protection"
+  },
+  {
+    "group": 9,
+    "field": 0,
+    "name": "Service Interval Extension",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 9,
+    "field": 1,
+    "name": "Oil Level",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 9,
+    "field": 2,
+    "name": "Oil Warning Threshold",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 9,
+    "field": 3,
+    "name": "Fuel Consumption Signal",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 9,
+    "field": 4,
+    "name": "Fuel Consumption Equivalent",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 10,
+    "field": 0,
+    "name": "Ignition",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 10,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 10,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 10,
+    "field": 3,
+    "name": "Throttle Valve Angle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 0.0...3.0 %"
+  },
+  {
+    "group": 10,
+    "field": 4,
+    "name": "Ignition Timing Angle",
+    "unit": "",
+    "spec": "Range: -20.0...+50.0 °BTDC"
+  },
+  {
+    "group": 11,
+    "field": 0,
+    "name": "Iginition",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 11,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 11,
+    "field": 2,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -48.0...+143.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 11,
+    "field": 3,
+    "name": "Intake Air Temperature (G42)",
+    "unit": "",
+    "spec": "Range: -48.0...+143.0 °C\nSpecification (Warm): < +80.0 °C (max. +115.0 °C)"
+  },
+  {
+    "group": 11,
+    "field": 4,
+    "name": "Ignition Timing Angle",
+    "unit": "",
+    "spec": "Range: -20.0...+50.0 °BTDC"
+  },
+  {
+    "group": 14,
+    "field": 0,
+    "name": "Ignition (Misfire Recognition - Total)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 14,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 14,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 14,
+    "field": 3,
+    "name": "Misfire Counter",
+    "unit": "",
+    "spec": "Specification: 0"
+  },
+  {
+    "group": 14,
+    "field": 4,
+    "name": "Misfire Recognition",
+    "unit": "",
+    "spec": "Range: Disabled/Enabled"
+  },
+  {
+    "group": 15,
+    "field": 0,
+    "name": "Ignition (Misfire Recognition - Cylinder 1-3)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 15,
+    "field": 1,
+    "name": "Misfire Counter Cylinder 1",
+    "unit": "",
+    "spec": "Specification: 0"
+  },
+  {
+    "group": 15,
+    "field": 2,
+    "name": "Misfire Counter Cylinder 2",
+    "unit": "",
+    "spec": "Specification: 0"
+  },
+  {
+    "group": 15,
+    "field": 3,
+    "name": "Misfire Counter Cylinder 3",
+    "unit": "",
+    "spec": "Specification: 0"
+  },
+  {
+    "group": 15,
+    "field": 4,
+    "name": "Misfire Recognition",
+    "unit": "",
+    "spec": "Range: Active/Disabled"
+  },
+  {
+    "group": 16,
+    "field": 0,
+    "name": "Ignition (Misfire Recognition - Cylinder 4)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 16,
+    "field": 1,
+    "name": "Misfire Counter Cylinder 4",
+    "unit": "",
+    "spec": "Specification: 0"
+  },
+  {
+    "group": 16,
+    "field": 4,
+    "name": "Misfire Recognition",
+    "unit": "",
+    "spec": "Range: Active/Disabled"
+  },
+  {
+    "group": 18,
+    "field": 0,
+    "name": "Ignition (Misfire Recognition - RPM/Load Barriers)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 18,
+    "field": 1,
+    "name": "Lower RPM Barrier",
+    "unit": "",
+    "spec": "Specification: 0 RPM (= No Error/Misfire recognized)"
+  },
+  {
+    "group": 18,
+    "field": 2,
+    "name": "Upper RPM Barrier",
+    "unit": "",
+    "spec": "Specification: 0 RPM (= No Error/Misfire recognized)"
+  },
+  {
+    "group": 18,
+    "field": 3,
+    "name": "Lower Load Barrier",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 0.0 % (= No Error/Misfire recognized)"
+  },
+  {
+    "group": 18,
+    "field": 4,
+    "name": "Upper Load Barrier",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 0.0 % (= No Error/Misfire recognized)"
+  },
+  {
+    "group": 20,
+    "field": 0,
+    "name": "Ignition (Timing Retardation Cylinder 1-4)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 20,
+    "field": 1,
+    "name": "Timing Retardation Cylinder 1",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 20,
+    "field": 2,
+    "name": "Timing Retardation Cylinder 2",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 20,
+    "field": 3,
+    "name": "Timing Retardation Cylinder 3",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 20,
+    "field": 4,
+    "name": "Timing Retardation Cylinder 4",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 22,
+    "field": 0,
+    "name": "Ignition (Timing Retardation Cylinder 1 && 2)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 22,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 22,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 22,
+    "field": 3,
+    "name": "Timing Retardation Cylinder 1",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 22,
+    "field": 4,
+    "name": "Timing Retardation Cylinder 2",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 23,
+    "field": 0,
+    "name": "Ignition (Timing Retardation Cylinder 3 && 4)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 23,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 23,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 23,
+    "field": 3,
+    "name": "Timing Retardation Cylinder 3",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 23,
+    "field": 4,
+    "name": "Timing Retardation Cylinder 4",
+    "unit": "",
+    "spec": "Specification: 0.0...10.0 °KW"
+  },
+  {
+    "group": 28,
+    "field": 0,
+    "name": "Ignition (Knock Sensor Test)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 28,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 28,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 28,
+    "field": 3,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -48.0...+143.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 28,
+    "field": 4,
+    "name": "Knock Sensor Test Result",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/Sys. OK/Sys. not OK\nSpecification: Sys. OK"
+  },
+  {
+    "group": 30,
+    "field": 0,
+    "name": "Lambda Control (Sensor Status)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 30,
+    "field": 1,
+    "name": "Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "1xxxx = Lambda Sensor Control Cyl. 1 active\nx1xxx = Catalytic Converter Venting active\nxx1xx = Lambda Sensor Heating on\nxxx1x = Lambda Sensor ready\nxxxx1 = Lambda Control active"
+  },
+  {
+    "group": 30,
+    "field": 2,
+    "name": "Bank 1 Sensor 2",
+    "unit": "",
+    "spec": "1xxx = Lambda Control (P-Portion) active\nx1xx = Lambda Sensor Heating on\nxx1x = Lambda Sensor ready\nxxx1 = Lambda Control (I-Portion) active"
+  },
+  {
+    "group": 31,
+    "field": 0,
+    "name": "Lambda Control (Lambda Sensor Voltages)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 31,
+    "field": 1,
+    "name": "Lambda Control Bank 1 (actual)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 31,
+    "field": 2,
+    "name": "Lambda Control Bank 1 (specified)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 32,
+    "field": 0,
+    "name": "Lambda Control (Mixture Adaptation)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 32,
+    "field": 1,
+    "name": "Adaptation (Idle) Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %\nSpecification: -10.0...+10.0 %"
+  },
+  {
+    "group": 32,
+    "field": 2,
+    "name": "Adaptation (Partial) Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %\nSpecification: -10.0...+10.0 %"
+  },
+  {
+    "group": 33,
+    "field": 0,
+    "name": "Lambda Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 33,
+    "field": 1,
+    "name": "Lambda Control Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %\nSpecification: -10.0...+10.0 %"
+  },
+  {
+    "group": 33,
+    "field": 2,
+    "name": "Sensor Voltage Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: 0.0...5.0 V"
+  },
+  {
+    "group": 34,
+    "field": 0,
+    "name": "Lambda Control (Aging Check: Bank 1 Sensor 1)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 34,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 34,
+    "field": 2,
+    "name": "Catalytic Converter Bank 1 Temp.",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 34,
+    "field": 3,
+    "name": "Dynamic Factor Bank 1 Sensor 1",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 34,
+    "field": 4,
+    "name": "Result Lambda Aging",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/B1-S1 not OK/B1-S1 OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 36,
+    "field": 0,
+    "name": "Lambda Control (Sensor Readiness - After Catalyst)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 36,
+    "field": 1,
+    "name": "Sensor Voltage Bank 1 Sensor 2",
+    "unit": "",
+    "spec": "Range: 0.0...1.0 V"
+  },
+  {
+    "group": 36,
+    "field": 2,
+    "name": "Result Lambda Availability",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/B1-S2 not OK/B1-S2 OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 37,
+    "field": 0,
+    "name": "Lambda Control (Delta Lambda Bank 1)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 37,
+    "field": 1,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 37,
+    "field": 2,
+    "name": "Sensor Voltage Bank 1 Sensor 2",
+    "unit": "",
+    "spec": "Range: 0.0...1.0 V"
+  },
+  {
+    "group": 37,
+    "field": 3,
+    "name": "Delta Lambda Bank 1 Sensor 2",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 37,
+    "field": 4,
+    "name": "Result Delta Lambda B1",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/B1-S1 OK/B1-S1 n.OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 41,
+    "field": 0,
+    "name": "Lambda Control (Lambda Sensor Heating Bank 1)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 41,
+    "field": 1,
+    "name": "Resistance Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: 0.0...500.0 Ohms"
+  },
+  {
+    "group": 41,
+    "field": 2,
+    "name": "Heater Condition Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: Htg. S1 OFF/Htg. S1 ON"
+  },
+  {
+    "group": 41,
+    "field": 3,
+    "name": "Resistance Bank 1 Sensor 2",
+    "unit": "",
+    "spec": "Range: 0.0...0.5 kOhms"
+  },
+  {
+    "group": 41,
+    "field": 4,
+    "name": "Heater Condition Bank 1 Sensor 2",
+    "unit": "",
+    "spec": "Range: Htg. S2 OFF/Htg. S2 ON"
+  },
+  {
+    "group": 43,
+    "field": 0,
+    "name": "Lambda Control (Aging Check: Bank 1 Sensor 2)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 43,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 43,
+    "field": 2,
+    "name": "Catalytic Converter Bank 1 Temp.",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 43,
+    "field": 3,
+    "name": "Lambda Voltage Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: 0.0...1.0 V"
+  },
+  {
+    "group": 43,
+    "field": 4,
+    "name": "Lambda Sensor Aging Test B1S2",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/B1-S2 OK/B1-S2 n.OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 46,
+    "field": 0,
+    "name": "Lambda Control (Catalytic Conversion Test Bank 1)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 46,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 46,
+    "field": 2,
+    "name": "Catalytic Converter Bank 1 Temp.",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 46,
+    "field": 3,
+    "name": "Catalytic Conversion Bank 1",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 46,
+    "field": 4,
+    "name": "Cat. Conversion Test Bank 1",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/CatB1 OK/CatB1 n.OK\nSpecification: CatB1 OK"
+  },
+  {
+    "group": 50,
+    "field": 0,
+    "name": "Idle Speed Stabilization",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 50,
+    "field": 1,
+    "name": "Engine Speed (actual)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 50,
+    "field": 2,
+    "name": "Engine Speed (specified)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 50,
+    "field": 3,
+    "name": "A/C Readiness",
+    "unit": "",
+    "spec": "Range: A/C-Low / A/C-High"
+  },
+  {
+    "group": 50,
+    "field": 4,
+    "name": "A/C Compressor",
+    "unit": "",
+    "spec": "Range: Compr.OFF/Compr.ON"
+  },
+  {
+    "group": 51,
+    "field": 0,
+    "name": "Idle Speed Stabilization (Gear shifts)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 51,
+    "field": 1,
+    "name": "Engine Speed (actual)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 51,
+    "field": 2,
+    "name": "Engine Speed (specified)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 51,
+    "field": 3,
+    "name": "Selected Gear",
+    "unit": "",
+    "spec": "P or N = 0\nGear = 1 - 6\nR = 7"
+  },
+  {
+    "group": 51,
+    "field": 4,
+    "name": "Battery Voltage (Terminal 30)",
+    "unit": "",
+    "spec": "Specification: 11.0...15.0 V"
+  },
+  {
+    "group": 52,
+    "field": 0,
+    "name": "Idle Speed Stabilization (Window Heating)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 52,
+    "field": 1,
+    "name": "Engine Speed (actual)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 52,
+    "field": 2,
+    "name": "Engine Speed (specified)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 52,
+    "field": 3,
+    "name": "A/C Readiness",
+    "unit": "",
+    "spec": "Range: A/C-Low / A/C-High"
+  },
+  {
+    "group": 52,
+    "field": 4,
+    "name": "Front/Rear Window Heater",
+    "unit": "",
+    "spec": "Range: ON/OFF"
+  },
+  {
+    "group": 53,
+    "field": 0,
+    "name": "Idle Speed Stabilization (Generator Load)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 53,
+    "field": 1,
+    "name": "Engine Speed (actual)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 53,
+    "field": 2,
+    "name": "Engine Speed (specified)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 53,
+    "field": 3,
+    "name": "Battery Voltage (Terminal 30)",
+    "unit": "",
+    "spec": "Specification: 11.0...15.0 V"
+  },
+  {
+    "group": 53,
+    "field": 4,
+    "name": "Generator Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 54,
+    "field": 0,
+    "name": "Idle Speed Stabilization",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 54,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 54,
+    "field": 2,
+    "name": "Load Status",
+    "unit": "",
+    "spec": "Range: Idle/Partial Throttle/Wide Open Throttle (WOT)/Enrichment/Deceleration"
+  },
+  {
+    "group": 54,
+    "field": 3,
+    "name": "Accel. Pedal Pos. Sensor 1 (G79)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 54,
+    "field": 4,
+    "name": "Throttle Valve Angle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 0.0...3.0 %"
+  },
+  {
+    "group": 55,
+    "field": 0,
+    "name": "Idle Speed Stabilization",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 55,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 55,
+    "field": 2,
+    "name": "Idle Regulator",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 55,
+    "field": 3,
+    "name": "Idle Stabilization Self-Adaptation",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 55,
+    "field": 4,
+    "name": "Operating Condition",
+    "unit": "",
+    "spec": "xxxxx1 = A/C Compressor ON\nxxxx1x = Gear engaged\nxxx1xx = A/C Readiness active\nxx1xxx = Rear Window Heater ON\nx1xxxx = Steering Limit Stop reached\n1xxxxx = Front Window Heater ON"
+  },
+  {
+    "group": 56,
+    "field": 0,
+    "name": "Idle Speed Stabilization",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 56,
+    "field": 1,
+    "name": "Engine Speed (actual)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 56,
+    "field": 2,
+    "name": "Engine Speed (specified)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 56,
+    "field": 3,
+    "name": "Idle Regulator",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 56,
+    "field": 4,
+    "name": "Operating Condition",
+    "unit": "",
+    "spec": "xxxxx1 = A/C Compressor ON\nxxxx1x = Gear engaged\nxxx1xx = A/C Readiness active\nxx1xxx = Rear Window Heater ON\nx1xxxx = Steering Limit Stop reached\n1xxxxx = Front Window Heater ON"
+  },
+  {
+    "group": 57,
+    "field": 0,
+    "name": "Idle Speed Stabilization (Air Condition)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 57,
+    "field": 1,
+    "name": "Engine Speed (actual)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 57,
+    "field": 2,
+    "name": "Engine Speed (specified)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 57,
+    "field": 3,
+    "name": "A/C Compressor",
+    "unit": "",
+    "spec": "Range: Compr.OFF/Compr.ON"
+  },
+  {
+    "group": 57,
+    "field": 4,
+    "name": "A/C Compressor Load",
+    "unit": "",
+    "spec": "Range: 0.0...10.0 Nm"
+  },
+  {
+    "group": 60,
+    "field": 0,
+    "name": "Electronic Throttle (Throttle Body Alignment)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 60,
+    "field": 1,
+    "name": "Throttle Valve Sensor 1 (G187)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 3.0...93.0 %\nSpecification (Idle): XX.0...XX.0 %"
+  },
+  {
+    "group": 60,
+    "field": 2,
+    "name": "Throttle Valve Sensor 2 (G188)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 97.0...3.0 %\nSpecification (Idle): XX.0...XX.0 %"
+  },
+  {
+    "group": 60,
+    "field": 3,
+    "name": "Throttle Valve Steps Counter",
+    "unit": "",
+    "spec": "Range: 0...8\nSpecification: 8"
+  },
+  {
+    "group": 60,
+    "field": 4,
+    "name": "Throttle Body Alignment Status",
+    "unit": "",
+    "spec": "Range: ADP RUN/ADP. O.K./ADP ERROR\nSpecification: ADP. O.K."
+  },
+  {
+    "group": 61,
+    "field": 0,
+    "name": "Electronic Throttle",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 61,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 61,
+    "field": 2,
+    "name": "Battery Voltage (Terminal 30)",
+    "unit": "",
+    "spec": "Specification: 11.0...15.0 V"
+  },
+  {
+    "group": 61,
+    "field": 3,
+    "name": "Throttle Valve Angle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 0.0...3.0 %"
+  },
+  {
+    "group": 61,
+    "field": 4,
+    "name": "Operating Condition",
+    "unit": "",
+    "spec": "xxxxx1 = A/C Compressor ON\nxxxx1x = Gear engaged\nxxx1xx = A/C Readiness active\nxx1xxx = Rear Window Heater ON\nx1xxxx = Steering Limit Stop reached\n1xxxxx = Front Window Heater ON"
+  },
+  {
+    "group": 62,
+    "field": 0,
+    "name": "Electronic Throttle (Sensor Values)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 62,
+    "field": 1,
+    "name": "Throttle Valve Sensor 1 (G187)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 3.0...93.0 %"
+  },
+  {
+    "group": 62,
+    "field": 2,
+    "name": "Throttle Valve Sensor 2 (G188)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 97.0...3.0 %"
+  },
+  {
+    "group": 62,
+    "field": 3,
+    "name": "Accel. Pedal Pos. Sensor 1 (G79)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 12.0...97.0 %"
+  },
+  {
+    "group": 62,
+    "field": 4,
+    "name": "Accel. Pedal Pos. Sensor 2 (G185)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 4.0...49.0 %"
+  },
+  {
+    "group": 63,
+    "field": 0,
+    "name": "Electronic Throttle (Kick-Down Alignment)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 63,
+    "field": 1,
+    "name": "Accel. Pedal Pos. Sensor 1 (G79)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 12.0...97.0 %\nSpecification (Kick-Down): 79.0...94.0 %"
+  },
+  {
+    "group": 63,
+    "field": 2,
+    "name": "Kick-Down Alignment Value",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 79.0...94.0 %"
+  },
+  {
+    "group": 63,
+    "field": 3,
+    "name": "Kick-Down Switch",
+    "unit": "",
+    "spec": "Range: Kick Down"
+  },
+  {
+    "group": 63,
+    "field": 4,
+    "name": "Kick-Down Alignment Status",
+    "unit": "",
+    "spec": "Range: ADP RUN/ADP OK/ADP ERROR\nSpecification: ADP OK"
+  },
+  {
+    "group": 64,
+    "field": 0,
+    "name": "Electronic Throttle (Sensor Adaption Values)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 64,
+    "field": 1,
+    "name": "Lower Adaptation Sensor 1 (G187)",
+    "unit": "",
+    "spec": "Specification: 0.4...0.6 V"
+  },
+  {
+    "group": 64,
+    "field": 2,
+    "name": "Lower Adaptation Sensor 2 (G188)",
+    "unit": "",
+    "spec": "Specification: 4.0...5.0 V"
+  },
+  {
+    "group": 64,
+    "field": 3,
+    "name": "Emergency Air Gap Sensor 1 (G187)",
+    "unit": "",
+    "spec": "Specification: 0.5...1.0 V"
+  },
+  {
+    "group": 64,
+    "field": 4,
+    "name": "Emergency Air Gap Sensor 2 (G188)",
+    "unit": "",
+    "spec": "Specification: 4.0...5.0 V"
+  },
+  {
+    "group": 66,
+    "field": 0,
+    "name": "Electronic Throttle (Cruise Control System)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 66,
+    "field": 1,
+    "name": "Vehicle Speed (current)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 66,
+    "field": 2,
+    "name": "Switch Positions I",
+    "unit": "",
+    "spec": "xxxxxxx? = Brake Light Switch\nxxxxxx?x = Brake Pedal Switch\nxxxxx?xx = Clutch Pedal Switch\nxxxx?xxx = CCS (Cruise Control System) enabled\nxxx?xxxx = ACC (Adaptive Cruise Control) available\nxx?xxxxx = Main Switch engaged\n??xxxxxx = CCS Status"
+  },
+  {
+    "group": 66,
+    "field": 3,
+    "name": "Vehicle Speed (specified)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 66,
+    "field": 4,
+    "name": "Switch Positions II",
+    "unit": "",
+    "spec": "x0xxxxx1 = CCS ON (CAN)\nx0xxxx1x = SET (CCS ON)\nx0xxx1xx = Deceleration (-)\nx0xx1xxx = Acceleration (+)\nx0x1xxxx = SET\nx01xxxxx = RESUME/RESET\n10xxxxxx = CCS ON (Hardware Pin)"
+  },
+  {
+    "group": 67,
+    "field": 0,
+    "name": "Electronic Throttle (Cruise Control System)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 67,
+    "field": 2,
+    "name": "Switch Positions I",
+    "unit": "",
+    "spec": "xxxxxxx? = Brake Light Switch\nxxxxxx?x = Brake Pedal Switch\nxxxxx?xx = Clutch Pedal Switch\nxxxx?xxx = CCS (Cruise Control System) enabled\nxxx?xxxx = ACC (Adaptive Cruise Control) available\nxx?xxxxx = Main Switch engaged\n??xxxxxx = CCS Status"
+  },
+  {
+    "group": 68,
+    "field": 0,
+    "name": "Transmission Status",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 68,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 68,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 68,
+    "field": 3,
+    "name": "Selected Gear",
+    "unit": "",
+    "spec": "P or N = 0\nGear = 1 - 6\nR = 7"
+  },
+  {
+    "group": 68,
+    "field": 4,
+    "name": "Torque Converter/Clutch",
+    "unit": "",
+    "spec": "Range: TC Open/TC Closed/TC Control"
+  },
+  {
+    "group": 70,
+    "field": 0,
+    "name": "Emission Reduction (EVAP Valve Test)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 70,
+    "field": 1,
+    "name": "Evap. Emissions Sol. Valve (Open)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 70,
+    "field": 2,
+    "name": "Lambda Control",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %"
+  },
+  {
+    "group": 70,
+    "field": 3,
+    "name": "Evap. Emissions Sol. Valve (Flow)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 70,
+    "field": 4,
+    "name": "EVAP Valve Test",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/TEV OK/TEV not OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 71,
+    "field": 0,
+    "name": "Emission Reduction (Leak Diagnostic System)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 71,
+    "field": 1,
+    "name": "Reed Contact Status",
+    "unit": "",
+    "spec": "Range: Reed Open/Reed Closed"
+  },
+  {
+    "group": 71,
+    "field": 2,
+    "name": "Leak Diagnostic Status Message",
+    "unit": "",
+    "spec": "Range: Small Leak/Large Leak/Abort"
+  },
+  {
+    "group": 71,
+    "field": 3,
+    "name": "Leak Diagnostic Test Status",
+    "unit": "",
+    "spec": "Range: System Test/Meas. End"
+  },
+  {
+    "group": 71,
+    "field": 4,
+    "name": "Leak Diagnostic Test Result",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/Syst. OK/Syst. not OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 79,
+    "field": 0,
+    "name": "Emission Reduction (Exhaust Flap)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 79,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 79,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 79,
+    "field": 3,
+    "name": "Exhaust Flap Status",
+    "unit": "",
+    "spec": "Range: ON/OFF"
+  },
+  {
+    "group": 80,
+    "field": 0,
+    "name": "Advanced Control Module Identification I",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 80,
+    "field": 1,
+    "name": "Identification",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 80,
+    "field": 2,
+    "name": "Revision",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 80,
+    "field": 3,
+    "name": "Production Date",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 80,
+    "field": 4,
+    "name": "Manufacturer & Test Stand Number",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 81,
+    "field": 0,
+    "name": "Advanced Control Module Identification II",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 81,
+    "field": 1,
+    "name": "Vehicle Ident. Number (VIN)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 81,
+    "field": 2,
+    "name": "Immobilizer Ident. (IMMO-ID)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 82,
+    "field": 0,
+    "name": "Advanced Control Module Identification III",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 82,
+    "field": 1,
+    "name": "Flash-Tool Code (FTC)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 82,
+    "field": 2,
+    "name": "Flash Date",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 83,
+    "field": 0,
+    "name": "Advanced Control Module Identification IV",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 83,
+    "field": 1,
+    "name": "Primary Vehicle Ident. Number (VIN)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 85,
+    "field": 0,
+    "name": "In-Use Monitor Performance Ratios (IUMPR)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 85,
+    "field": 1,
+    "name": "Vehicle Mileage",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 85,
+    "field": 2,
+    "name": "IUMPR Record Counter",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 85,
+    "field": 3,
+    "name": "General Denominator",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 85,
+    "field": 4,
+    "name": "Ignition Cycle Counter",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 86,
+    "field": 0,
+    "name": "Readiness Code I",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 86,
+    "field": 1,
+    "name": "Readiness Bits",
+    "unit": "",
+    "spec": "xxxxxxx? = Catalyst(s)\nxxxxxx?x = Catalyst Heating\nxxxxx?xx = EVAP System\nxxxx?xxx = Secondary Air Injection System\nxxx?xxxx = Climate Control\nxx?xxxxx = Oxygen Sensor(s)\nx?xxxxxx = Oxygen Sensor Heating\n?xxxxxxx = Exhaust Gas Recirculation (EGR)\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 86,
+    "field": 2,
+    "name": "Cycle Flags I",
+    "unit": "",
+    "spec": "xxxxxxx? = Catalyst Bank 1\nxxxxxx?x = Catalyst Bank 2\nxxxxx?xx = Leak Diagnostic Pump\nxxxx?xxx = EVAP Valve\nxxx?xxxx = Oxygen Sensor Heater Bank 1 Sensor 1\nxx?xxxxx = Oxygen Sensor Heater Bank 1 Sensor 2\nx?xxxxxx = Oxygen Sensor Heater Bank 2 Sensor 1\n?xxxxxxx = Oxygen Sensor Heater Bank 2 Sensor 2\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 86,
+    "field": 3,
+    "name": "Cycle Flags II (Part 1)",
+    "unit": "",
+    "spec": "0xxxxxx? = Bank 1 Sensor 1 elec.\n0xxxxx?x = Bank 1 Sensor 2 elec.\n0xxxx?xx = Bank 1 Sensor 1 (Delta-Lambda Shift)\n0xxx?xxx = Bank 1 Sensor 2 (Sensor Aging)\n0xx?xxxx = Bank 1 Sensor 1 (Period Duration)\n0x?xxxxx = Secondary Air Injection Bank 1\n0?0xxxxx = Secondary Air Injection Bank 2\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 86,
+    "field": 4,
+    "name": "Cycle Flags II (Part 2)",
+    "unit": "",
+    "spec": "0xxxxxx? = Bank 2 Sensor 1 elec.\n0xxxxx?x = Bank 2 Sensor 2 elec.\n0xxxx?xx = Bank 2 Sensor 1 (Delta-Lambda Shift)\n0xxx?xxx = Bank 2 Sensor 2 (Sensor Aging)\n0xx?xxxx = Bank 2 Sensor 1 (Period Duration)\n0x?xxxxx = Secondary Air Injection Bank 1\n0?xxxxxx = Secondary Air Injection Bank 2\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 87,
+    "field": 0,
+    "name": "Readiness and Error Bits",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 87,
+    "field": 1,
+    "name": "Readiness Bits",
+    "unit": "",
+    "spec": "xxxxxxx? = Catalyst(s)\nxxxxxx?x = Catalyst Heating\nxxxxx?xx = EVAP System\nxxxx?xxx = Secondary Air Injection System\nxxx?xxxx = Climate Control\nxx?xxxxx = Oxygen Sensor(s)\nx?xxxxxx = Oxygen Sensor Heating\n?xxxxxxx = Exhaust Gas Recirculation (EGR)\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 87,
+    "field": 2,
+    "name": "Error Flags I",
+    "unit": "",
+    "spec": "xxxxxxx? = Catalyst Bank 1\nxxxxxx?x = Catalyst Bank 2\nxxxxx?xx = Leak Diagnostic Pump\nxxxx?xxx = EVAP Valve\nxxx?xxxx = Oxygen Sensor Heater Bank 1 Sensor 1\nxx?xxxxx = Oxygen Sensor Heater Bank 1 Sensor 2\nx?xxxxxx = Oxygen Sensor Heater Bank 2 Sensor 1\n?xxxxxxx = Oxygen Sensor Heater Bank 2 Sensor 2\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 87,
+    "field": 3,
+    "name": "Error Flags II (Part 1)",
+    "unit": "",
+    "spec": "0xxxxxx? = Bank 1 Sensor 1 elec.\n0xxxxx?x = Bank 1 Sensor 2 elec.\n0xxxx?xx = Bank 1 Sensor 1 (Delta-Lambda Shift)\n0xxx?xxx = Bank 1 Sensor 2 (Sensor Aging)\n0xx?xxxx = Bank 1 Sensor 1 (Period Duration)\n0x?xxxxx = Secondary Air Injection Bank 1\n0?0xxxxx = Secondary Air Injection Bank 2\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 87,
+    "field": 4,
+    "name": "Error Flags II (Part 2)",
+    "unit": "",
+    "spec": "0xxxxxx? = Bank 2 Sensor 1 elec.\n0xxxxx?x = Bank 2 Sensor 2 elec.\n0xxxx?xx = Bank 2 Sensor 1 (Delta-Lambda Shift)\n0xxx?xxx = Bank 2 Sensor 2 (Sensor Aging)\n0xx?xxxx = Bank 2 Sensor 1 (Period Duration)\n0x?xxxxx = Secondary Air Injection Bank 1\n0?xxxxxx = Secondary Air Injection Bank 2\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 88,
+    "field": 0,
+    "name": "Cycle Flags",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 88,
+    "field": 1,
+    "name": "Cycle Flags I",
+    "unit": "",
+    "spec": "xxxxxxx? = Exhaust Camshaft Bank 2\nxxxxxx?x = Exhaust Camshaft Bank 1\nxxxxx?xx = Intake Camshaft Bank 2\nxxxx?xxx = Intake Camshaft Bank 1\nxxx?xxxx = Knock Sensor 4\nxx?xxxxx = Knock Sensor 3\nx?xxxxxx = Knock Sensor 2\n?xxxxxxx = Knock Sensor 1\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 88,
+    "field": 2,
+    "name": "Cycle Flags II",
+    "unit": "",
+    "spec": "xxxxxxx? = Brake Light Switch\nxxxxxx?x = Clutch Pedal Switch\nxxxxx?xx = Idle Speed Control\nxxxx?xxx = Speed Signal\nxxx?xxxx = Idle Switch\nxx?xxxxx = Coolant Temperature Sensor\nx?xxxxxx = Throttle Valve Potentiometer\n?xxxxxxx = Mass Air Flow Sensor\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 88,
+    "field": 3,
+    "name": "Cycle Flags III",
+    "unit": "",
+    "spec": "xxx0x?00 = Intake Air Temperature Sensor\nxxx0?x00 = Thermostat (only USA)\nxx?0xx00 = Cruise Control Lever\nx?x0xx00 = Oxygen Sensor Control - Adaptation Bank 2\n?xx0xx00 = Oxygen Sensor Control - Adaptation Bank 1\n\n0 = completed\n1 = not completed"
+  },
+  {
+    "group": 89,
+    "field": 0,
+    "name": "On-Board-Diagnostics (OBD)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 89,
+    "field": 1,
+    "name": "Distance Driven with MIL on",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 89,
+    "field": 2,
+    "name": "Tank Condition",
+    "unit": "",
+    "spec": "Range: OK/too low"
+  },
+  {
+    "group": 91,
+    "field": 0,
+    "name": "Camshaft Adjustment (Bank 1 Intake)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 91,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 91,
+    "field": 2,
+    "name": "Cam. Adjustment Intake Bank 1",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 91,
+    "field": 3,
+    "name": "Cam. Adjustment Intake B1 (spec.)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 91,
+    "field": 4,
+    "name": "Cam. Adjustment Intake B1 (act.)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 93,
+    "field": 0,
+    "name": "Camshaft Adjustment Adaptation",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 93,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 93,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 93,
+    "field": 3,
+    "name": "Phase Position Bank 1 Intake",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 94,
+    "field": 0,
+    "name": "Camshaft Adjustment (Intake)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 94,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 94,
+    "field": 2,
+    "name": "Cam. Adjustment Intake B1 (act.)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 94,
+    "field": 3,
+    "name": "Cam. Adj. Test Bank 1 Intake",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/Syst. OK/Syst. not OK\nSpecification: Syst. not OK"
+  },
+  {
+    "group": 99,
+    "field": 0,
+    "name": "Lambda Control Shut-Off",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 99,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 99,
+    "field": 2,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 99,
+    "field": 3,
+    "name": "Lambda Control",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %\nSpecification: -10.0...+10.0 %"
+  },
+  {
+    "group": 99,
+    "field": 4,
+    "name": "Lambda Control Status",
+    "unit": "",
+    "spec": "Range: O2-Reg.OFF/O2-Reg.ON"
+  },
+  {
+    "group": 100,
+    "field": 0,
+    "name": "Readiness Code",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 100,
+    "field": 1,
+    "name": "Readiness Bits",
+    "unit": "",
+    "spec": "xxxxxxx? = Catalytic Converter\nxxxxxx?x = Catalytic Converter Heater\nxxxxx?xx = Activated Charcoal System\nxxxx?xxx = Secondary Air Injection (AIR) System\nxxx?xxxx = A/C System\nxx?xxxxx = Oxygen Sensors\nx?xxxxxx = Oxygen Sensor Heating\n?xxxxxxx = Exhaust Gas Recirculation (EGR)"
+  },
+  {
+    "group": 100,
+    "field": 2,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 100,
+    "field": 3,
+    "name": "Time since Engine Start",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 100,
+    "field": 4,
+    "name": "OBD-Status",
+    "unit": "",
+    "spec": "xxxx00x? = Warm-Up Cycle not possible\nxxxx00?x = Warm-Up Cycle ended\nxxx?00xx = Malfunction detected (min. 1 Fault)\nxx?x00xx = Trip complete\nx?xx00xx = Driving Cycle detected\n?xxx00xx = MIL ON"
+  },
+  {
+    "group": 101,
+    "field": 0,
+    "name": "Fuel Injection",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 101,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 101,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 101,
+    "field": 3,
+    "name": "Injection Timing",
+    "unit": "",
+    "spec": "Range: 0.0...20.0 ms\nSpecification (Idle): 0.5...1.5 ms"
+  },
+  {
+    "group": 101,
+    "field": 4,
+    "name": "Mass Air Flow Sensor (G70)",
+    "unit": "",
+    "spec": "Range: 0.0...250.0 g/s\nSpecification (Load): min. 160.0 g/s"
+  },
+  {
+    "group": 102,
+    "field": 0,
+    "name": "Fuel Injection",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 102,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 102,
+    "field": 2,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 102,
+    "field": 3,
+    "name": "Intake Air Temperature (G42)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): < +80.0 °C (max. +115.0 °C)"
+  },
+  {
+    "group": 102,
+    "field": 4,
+    "name": "Injection Timing",
+    "unit": "",
+    "spec": "Range: 0.0...20.0 ms\nSpecification (Idle): 0.5...1.5 ms"
+  },
+  {
+    "group": 103,
+    "field": 0,
+    "name": "Fuel Injection (Fuel Pump Adaptation)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 103,
+    "field": 1,
+    "name": "Current Fuel Pressure",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 103,
+    "field": 2,
+    "name": "Fuel Pressure Regulator",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 103,
+    "field": 3,
+    "name": "Adaptation Value elect. Fuel Pump",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 103,
+    "field": 4,
+    "name": "Fuel Pump Adapt. Status",
+    "unit": "",
+    "spec": "Range: ADP RUN/ADP OK/ADP ERROR\nSpecification: Test OFF"
+  },
+  {
+    "group": 104,
+    "field": 0,
+    "name": "Fuel Injection (Start Adaption Values)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 104,
+    "field": 1,
+    "name": "Engine Start Temperature",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C"
+  },
+  {
+    "group": 104,
+    "field": 2,
+    "name": "Temperature Adaptation Factor 1",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 104,
+    "field": 3,
+    "name": "Temperature Adaptation Factor 2",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 104,
+    "field": 4,
+    "name": "Temperature Adaptation Factor 3",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 106,
+    "field": 0,
+    "name": "Fuel Injection (Fuel Supply System)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 106,
+    "field": 1,
+    "name": "Fuel Rail Pressure (actual)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 106,
+    "field": 2,
+    "name": "Electric Fuel Pump 1/2",
+    "unit": "",
+    "spec": "Range: ON/OFF"
+  },
+  {
+    "group": 106,
+    "field": 3,
+    "name": "Electric Fuel Pump 3/4",
+    "unit": "",
+    "spec": "Range: ON/OFF"
+  },
+  {
+    "group": 106,
+    "field": 4,
+    "name": "Fuel Pump Shut-Off Time",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 107,
+    "field": 0,
+    "name": "Fuel Injection (Fuel Supply System)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 107,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 107,
+    "field": 2,
+    "name": "Lambda Control Bank 1",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %\nSpecification: -10.0...+10.0 %"
+  },
+  {
+    "group": 107,
+    "field": 4,
+    "name": "Result Lambda Control",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/Syst. OK/Syst. n.OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 110,
+    "field": 0,
+    "name": "Load Registration (Load/Full Throttle Enrichment)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 110,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 110,
+    "field": 2,
+    "name": "Coolant Temperature (G62)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): 80.0...115.0 °C"
+  },
+  {
+    "group": 110,
+    "field": 3,
+    "name": "Injection Timing",
+    "unit": "",
+    "spec": "Range: 0.0...20.0 ms\nSpecification (Idle): 0.5...1.5 ms"
+  },
+  {
+    "group": 110,
+    "field": 4,
+    "name": "Throttle Valve Angle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 0.0...3.0 %"
+  },
+  {
+    "group": 111,
+    "field": 0,
+    "name": "Charge Pressure Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 111,
+    "field": 1,
+    "name": "Adaptation RPM Range 1",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 111,
+    "field": 2,
+    "name": "Adaptation RPM Range 2",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 111,
+    "field": 3,
+    "name": "Adaptation RPM Range 3",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 111,
+    "field": 4,
+    "name": "Adaptation RPM Range 4",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 112,
+    "field": 0,
+    "name": "Exhaust Gas Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 112,
+    "field": 1,
+    "name": "Exhaust Gas Temperature Bank 1",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 112,
+    "field": 2,
+    "name": "Enrichment Factor Sensor Bank 1",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 112,
+    "field": 3,
+    "name": "Exhaust Gas Temp. Projection",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 112,
+    "field": 4,
+    "name": "Median Exhaust Gas Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 113,
+    "field": 0,
+    "name": "Load Registration (Load/Full Throttle Enrichment)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 113,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 113,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 113,
+    "field": 3,
+    "name": "Throttle Valve Angle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 0.0...3.0 %"
+  },
+  {
+    "group": 113,
+    "field": 4,
+    "name": "Athmospheric Pressure",
+    "unit": "",
+    "spec": "Range: 500.0...1200.0 mbar\nSpecification (Error): ~1020.0 mbar"
+  },
+  {
+    "group": 114,
+    "field": 0,
+    "name": "Charge Pressure Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 114,
+    "field": 1,
+    "name": "Engine Load (specified)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 114,
+    "field": 2,
+    "name": "Engine Load (spec. corrected)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 114,
+    "field": 3,
+    "name": "Engine Load (actual Value)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 114,
+    "field": 4,
+    "name": "Boost Pressure Control (N75)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 115,
+    "field": 0,
+    "name": "Charge Pressure Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 115,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 115,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 115,
+    "field": 3,
+    "name": "Boost Pressure (specified)",
+    "unit": "",
+    "spec": "Range: 100.0...3000.0 mbar"
+  },
+  {
+    "group": 115,
+    "field": 4,
+    "name": "Boost Pressure (actual)",
+    "unit": "",
+    "spec": "Range: 100.0...3000.0 mbar"
+  },
+  {
+    "group": 116,
+    "field": 0,
+    "name": "Charge Pressure Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 116,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 116,
+    "field": 2,
+    "name": "Correction Factor Fuel",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 116,
+    "field": 3,
+    "name": "Correction Factor Coolant Temp.",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 116,
+    "field": 4,
+    "name": "Intake Air Temp. Correction Factor",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 117,
+    "field": 0,
+    "name": "Charge Pressure Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 117,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 117,
+    "field": 2,
+    "name": "Accel. Pedal Pos. Sensor 1 (G79)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 117,
+    "field": 3,
+    "name": "Throttle Valve Sensor 1 (G187)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification: 3.0...93.0 %"
+  },
+  {
+    "group": 117,
+    "field": 4,
+    "name": "Boost Pressure (specified)",
+    "unit": "",
+    "spec": "Range: 100.0...3000.0 mbar"
+  },
+  {
+    "group": 118,
+    "field": 0,
+    "name": "Charge Pressure Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 118,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 118,
+    "field": 2,
+    "name": "Intake Air Temperature (G42)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): < +80.0 °C (max. +115.0 °C)"
+  },
+  {
+    "group": 118,
+    "field": 3,
+    "name": "Boost Pressure Control (N75)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 118,
+    "field": 4,
+    "name": "Boost Pressure (actual)",
+    "unit": "",
+    "spec": "Range: 100.0...3000.0 mbar"
+  },
+  {
+    "group": 119,
+    "field": 0,
+    "name": "Charge Pressure Control",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 119,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 119,
+    "field": 2,
+    "name": "Boost Pressure Control Adapt.",
+    "unit": "",
+    "spec": "Range: -25.0...+25.0 %\nSpecification: -10.0...+10.0 %"
+  },
+  {
+    "group": 119,
+    "field": 3,
+    "name": "Boost Pressure Control (N75)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 119,
+    "field": 4,
+    "name": "Boost Pressure (actual)",
+    "unit": "",
+    "spec": "Range: 100.0...3000.0 mbar"
+  },
+  {
+    "group": 120,
+    "field": 0,
+    "name": "Traction Control (ASR)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 120,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 120,
+    "field": 2,
+    "name": "Torque specified by ASR",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 120,
+    "field": 3,
+    "name": "Engine Torque (actual)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 120,
+    "field": 4,
+    "name": "Traction Control Status",
+    "unit": "",
+    "spec": "Specification: ASR OFF/ASR ON"
+  },
+  {
+    "group": 122,
+    "field": 0,
+    "name": "Transmission",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 122,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 122,
+    "field": 2,
+    "name": "Torque specified by ASR",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 122,
+    "field": 3,
+    "name": "Engine Torque (actual)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 122,
+    "field": 4,
+    "name": "Transmission Status",
+    "unit": "",
+    "spec": "Range: Torque red./No tor.red."
+  },
+  {
+    "group": 125,
+    "field": 0,
+    "name": "CAN-Databus Communication (Powertrain)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 125,
+    "field": 1,
+    "name": "Transmission Electronics (J217)",
+    "unit": "",
+    "spec": "Range: Transm. 1/Transm. 0\nSpecification: Transm. 1"
+  },
+  {
+    "group": 125,
+    "field": 2,
+    "name": "Brake Electronics (J104)",
+    "unit": "",
+    "spec": "Range: ABS 1/ABS 0\nSpecification: ABS 1"
+  },
+  {
+    "group": 125,
+    "field": 3,
+    "name": "Instrument Cluster (J285)",
+    "unit": "",
+    "spec": "Range: Instruments 1/Instruments 0\nSpecification: Instruments 1"
+  },
+  {
+    "group": 125,
+    "field": 4,
+    "name": "Heating/Air Condition (J255)",
+    "unit": "",
+    "spec": "Range: A/C 1/A/C 0\nSpecification: A/C 1"
+  },
+  {
+    "group": 126,
+    "field": 0,
+    "name": "CAN-Databus Communication (Powertrain)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 126,
+    "field": 2,
+    "name": "Steering Angle Sensor (G85)",
+    "unit": "",
+    "spec": "Range: Steer. ang. 1/Steer. ang. 0\nSpecification: Steer. ang. 1"
+  },
+  {
+    "group": 126,
+    "field": 3,
+    "name": "Airbag (J234)",
+    "unit": "",
+    "spec": "Range: Airbag 1/Airbag 0\nSpecification: Airbag 1"
+  },
+  {
+    "group": 126,
+    "field": 4,
+    "name": "Central Electronics (J519)",
+    "unit": "",
+    "spec": "Range: Cent Elec 1/Cent Elec 0\nSpecification: Cent Elec 1"
+  },
+  {
+    "group": 127,
+    "field": 0,
+    "name": "CAN-Databus Communication (Powertrain)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 127,
+    "field": 1,
+    "name": "All-Wheel-Drive",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 127,
+    "field": 3,
+    "name": "Steering Wheel Electronics (J527)",
+    "unit": "",
+    "spec": "Range: St. Wheel 1/St. Wheel 0\nSpecification: St. Wheel 1"
+  },
+  {
+    "group": 127,
+    "field": 4,
+    "name": "Brake Booster",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 128,
+    "field": 0,
+    "name": "CAN-Databus Communication (Powertrain)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 128,
+    "field": 1,
+    "name": "Electronic Ignition Lock",
+    "unit": "",
+    "spec": "Range: El.Ign.Lock 1/El.Ign.Lock 0\nSpecification: El.Ign.Lock 1"
+  },
+  {
+    "group": 128,
+    "field": 2,
+    "name": "NOx Sensor Bank 1",
+    "unit": "",
+    "spec": "Range: NOx-S1 1/NOx-S1 0\nSpecification: NOx-S1 1"
+  },
+  {
+    "group": 129,
+    "field": 0,
+    "name": "CAN-Databus Communication (Powertrain)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 129,
+    "field": 2,
+    "name": "Oil Temp./Level Sensor (G266)",
+    "unit": "",
+    "spec": "Range: Oil Level 1/Oil Level 0\nSpecification: Oil Level 1"
+  },
+  {
+    "group": 129,
+    "field": 3,
+    "name": "CAN-Gateway (J533)",
+    "unit": "",
+    "spec": "Range: Gateway 1/Gateway 0\nSpecification: Gateway 1"
+  },
+  {
+    "group": 130,
+    "field": 0,
+    "name": "Engine Cooling (Map Cooling)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 130,
+    "field": 1,
+    "name": "Engine Outlet Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 130,
+    "field": 2,
+    "name": "Radiator Outlet Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 130,
+    "field": 3,
+    "name": "Thermostat Duty Cycle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 130,
+    "field": 4,
+    "name": "Map Cooling System Test",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/Syst. OK/Syst. n.OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 131,
+    "field": 0,
+    "name": "Engine Cooling (Map Cooling)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 131,
+    "field": 1,
+    "name": "Engine Outlet Temperature (act.)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 131,
+    "field": 2,
+    "name": "Engine Outlet Temperature (spec.)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 131,
+    "field": 3,
+    "name": "Radiator Outlet Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 131,
+    "field": 4,
+    "name": "Thermostat Duty Cycle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 132,
+    "field": 0,
+    "name": "Engine Cooling (Map Cooling)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 132,
+    "field": 1,
+    "name": "Radiator Outlet Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 132,
+    "field": 2,
+    "name": "Temp. Difference Radiator/Engine",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 132,
+    "field": 3,
+    "name": "Heater Supply Potentiometer",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 132,
+    "field": 4,
+    "name": "Cooling Status",
+    "unit": "",
+    "spec": "x0xxxxx? = No Malfunction in System\nx0xxxx?x = Thermostat Actuation active\nx0xxx?xx = Fan Control active\nx0xx?xxx = Control Deviation (0 = above specified Temp. / 1 = below specified Temp)\nx0x?xxxx = Fan Stage 2 active\nx0?xxxxx = Fan Stage 1 active\n?0xxxxxx = Hot Climate Country coded7"
+  },
+  {
+    "group": 134,
+    "field": 0,
+    "name": "Engine Cooling (Temperatures)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 134,
+    "field": 1,
+    "name": "Oil Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 134,
+    "field": 2,
+    "name": "Ambient Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 134,
+    "field": 3,
+    "name": "Intake Air Temperature (G42)",
+    "unit": "",
+    "spec": "Range: -40.5...+135.0 °C\nSpecification (Warm): < +80.0 °C (max. +115.0 °C)"
+  },
+  {
+    "group": 134,
+    "field": 4,
+    "name": "Engine Outlet Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 135,
+    "field": 0,
+    "name": "Engine Cooling (Fan Activation)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 135,
+    "field": 1,
+    "name": "Radiator Outlet Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 135,
+    "field": 2,
+    "name": "Fan 1 Activation Duty Cycle",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 136,
+    "field": 0,
+    "name": "Engine Cooling (Fan Activation)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 136,
+    "field": 1,
+    "name": "Cooling Fan Relay 1",
+    "unit": "",
+    "spec": "Range: ON/OFF"
+  },
+  {
+    "group": 136,
+    "field": 2,
+    "name": "Cooling Fan Relay 2",
+    "unit": "",
+    "spec": "Range: ON/OFF"
+  },
+  {
+    "group": 136,
+    "field": 3,
+    "name": "Auxiliary Water Pump",
+    "unit": "",
+    "spec": "Range: Pump ON/Pump OFF"
+  },
+  {
+    "group": 136,
+    "field": 4,
+    "name": "Fan After Run",
+    "unit": "",
+    "spec": "Range: ON/OFF"
+  },
+  {
+    "group": 137,
+    "field": 0,
+    "name": "Engine Cooling (Air Condition Requirements)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 137,
+    "field": 1,
+    "name": "A/C Readiness",
+    "unit": "",
+    "spec": "Range: A/C-Low / A/C-High"
+  },
+  {
+    "group": 137,
+    "field": 2,
+    "name": "A/C Compressor",
+    "unit": "",
+    "spec": "Range: Compr.OFF/Compr.ON"
+  },
+  {
+    "group": 137,
+    "field": 3,
+    "name": "A/C Refrigerant Pressure",
+    "unit": "",
+    "spec": "Range: 0.0...40.0 bar"
+  },
+  {
+    "group": 137,
+    "field": 4,
+    "name": "Fan Request from A/C-System",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 138,
+    "field": 0,
+    "name": "Thermostat Diagnosis",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 138,
+    "field": 1,
+    "name": "Engine Start Temperature",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 138,
+    "field": 2,
+    "name": "Mean Engine Air Mass",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 138,
+    "field": 3,
+    "name": "Median Vehicle Speed",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 138,
+    "field": 4,
+    "name": "Thermostat Test Result",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 139,
+    "field": 0,
+    "name": "Thermostat Diagnosis",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 139,
+    "field": 1,
+    "name": "Engine Coolant Temperature Diag.",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 139,
+    "field": 2,
+    "name": "Actual Integral Mass Air Flow",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 139,
+    "field": 3,
+    "name": "Specified Integral Mass Air Flow",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 139,
+    "field": 4,
+    "name": "Thermostat Test Result",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 140,
+    "field": 0,
+    "name": "Fuel Supply System (Quantity Control Valve)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 140,
+    "field": 1,
+    "name": "Quantity Valve closing Angle",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 140,
+    "field": 2,
+    "name": "Quantity Valve opening Angle",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 140,
+    "field": 3,
+    "name": "Fuel Rail Pressure (actual)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 140,
+    "field": 4,
+    "name": "Quantity Control Valve Status",
+    "unit": "",
+    "spec": "x1 = Quantity Control Valve active"
+  },
+  {
+    "group": 141,
+    "field": 0,
+    "name": "Fuel Supply System (Quantity Control Valve)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 141,
+    "field": 1,
+    "name": "High Pressure System Adaptation",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 141,
+    "field": 2,
+    "name": "Controller Portion",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 141,
+    "field": 3,
+    "name": "Total Compression Volume",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 141,
+    "field": 4,
+    "name": "Fuel Rail Pressure (actual)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 142,
+    "field": 0,
+    "name": "Fuel Supply System (Intake Runner Flap Adaptation: Bank 1)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 142,
+    "field": 1,
+    "name": "Runner Flap B1 Position (act.)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 142,
+    "field": 2,
+    "name": "Runner Flap B1 Position (spec.)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 142,
+    "field": 3,
+    "name": "Runner Flap B1 Position Offset",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 142,
+    "field": 4,
+    "name": "Runner Flap B1 Adaptation",
+    "unit": "",
+    "spec": "Range: ADP RUN/ADP OK/ADP ERROR\nSpecification: ADP OK"
+  },
+  {
+    "group": 143,
+    "field": 0,
+    "name": "Fuel Supply System (Intake Runner Flap Adaptation: Bank 1)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 143,
+    "field": 1,
+    "name": "Engine Speed (G28)",
+    "unit": "",
+    "spec": "Range: 0...6500 RPM\nSpecification (Idle): 640...840 RPM"
+  },
+  {
+    "group": 143,
+    "field": 2,
+    "name": "Engine Load",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %\nSpecification (Idle): 10.0...25.0 %"
+  },
+  {
+    "group": 143,
+    "field": 3,
+    "name": "Runner Flap Position (act.)",
+    "unit": "",
+    "spec": "Range: 0.0...100.0 %"
+  },
+  {
+    "group": 143,
+    "field": 4,
+    "name": "Operating Mode",
+    "unit": "",
+    "spec": "x00xxxx? = Homogenous (Lambda = 1)\nx00xxx?x = Homogenous (Lean)\nx00xx?xx = Homogenous/Stratified\nx00x?xxx = Stratified\nx00?xxxx = Stratified (CAT Heating)\n?00xxxxx = Knock Protection"
+  },
+  {
+    "group": 166,
+    "field": 0,
+    "name": "Lambda Control (Lambda Sensor Plausibility)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 166,
+    "field": 1,
+    "name": "Lambda Control Bank 1 (actual)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 166,
+    "field": 2,
+    "name": "Sensor Voltage Bank 1 Sensor 1",
+    "unit": "",
+    "spec": "Range: 0.0...5.0 V"
+  },
+  {
+    "group": 166,
+    "field": 3,
+    "name": "Integral Mass Air Flow",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 166,
+    "field": 4,
+    "name": "Plausibility Test B1-S1",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/B1-S1 OK/B1-S1 n.OK\nSpecification: B1-S1 OK"
+  },
+  {
+    "group": 167,
+    "field": 0,
+    "name": "Lambda Control (Lambda Sensor Overrun Compensation)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 167,
+    "field": 1,
+    "name": "Oxygen Content",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 167,
+    "field": 2,
+    "name": "Diagnosis Overrun Counter",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 167,
+    "field": 3,
+    "name": "Lambda Sensor Correction Value",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 167,
+    "field": 4,
+    "name": "Overrun Compensation Test Status",
+    "unit": "",
+    "spec": "Range: Test ON/Test OFF/Syst. OK/Syst. not OK\nSpecification: Test OFF"
+  },
+  {
+    "group": 200,
+    "field": 0,
+    "name": "Readiness Code (Automatic \"End of Line\" Check)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 200,
+    "field": 1,
+    "name": "Status Counter",
+    "unit": "",
+    "spec": "Number of Short Trips that still\nneed to be carried out."
+  },
+  {
+    "group": 200,
+    "field": 2,
+    "name": "Status",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 200,
+    "field": 3,
+    "name": "Status",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 200,
+    "field": 4,
+    "name": "Status",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 230,
+    "field": 0,
+    "name": "Fuel Injection (Fuel Rail Pressure)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 230,
+    "field": 1,
+    "name": "Rail Pressure (specified)",
+    "unit": "",
+    "spec": ""
+  },
+  {
+    "group": 230,
+    "field": 2,
+    "name": "Rail Pressure (actual)",
+    "unit": "",
+    "spec": "Specification (Idle): 25.0 bar\nSpecification (Load): max. 110.0 bar"
+  },
+  {
+    "group": 230,
+    "field": 3,
+    "name": "Rail Pressure Difference",
+    "unit": "",
+    "spec": "Specification: ±5.0 bar"
+  }
+]

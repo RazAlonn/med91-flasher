@@ -41,8 +41,8 @@ commands:
               -H "Accept: application/vnd.github+json" \
               "${API}/releases/tags/${TAG}")"
 
-            RELEASE_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' <<< "$RELEASE_JSON")"
-            EXISTING_ID="$(python3 -c 'import json,sys; name=sys.argv[1]; assets=json.load(sys.stdin).get("assets",[]); print(next((a["id"] for a in assets if a["name"]==name), ""))' "$NAME" <<< "$RELEASE_JSON")"
+            RELEASE_ID="$(printf '%s' "$RELEASE_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+            EXISTING_ID="$(printf '%s' "$RELEASE_JSON" | python3 -c 'import json,sys; name=sys.argv[1]; assets=json.load(sys.stdin).get("assets",[]); print(next((a["id"] for a in assets if a["name"]==name), ""))' "$NAME")"
 
             if [[ -n "$EXISTING_ID" ]]; then
               echo "Replacing existing asset ${NAME} (id ${EXISTING_ID}) on ${TAG}..."
@@ -182,7 +182,7 @@ jobs:
             printf '[Paths]\nPlugins = plugins\n' > "${PKG_DIR}/qt.conf"
 
             # Copy all Qt-provided shared libraries transitively required by the binary and plugins.
-            python3 - "$QT_ROOT" "$PKG_DIR" << 'PY'
+            python3 -c '
             import os, shutil, subprocess, sys
 
             qt_root = os.path.realpath(sys.argv[1])
@@ -221,7 +221,7 @@ jobs:
                     shutil.copy2(real_src, dst_path)
                     queue.append(dst_path)
             print(f"Bundled {len(copied)} Qt libraries into {dst_lib}")
-            PY
+            ' "$QT_ROOT" "$PKG_DIR"
 
             patchelf --set-rpath '$ORIGIN/lib' "${PKG_DIR}/med91-flasher"
             find "${PKG_DIR}/lib" -maxdepth 1 -type f -exec patchelf --set-rpath '$ORIGIN' {} +

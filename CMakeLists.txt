@@ -273,6 +273,7 @@ if(MED9_BUILD_TESTS)
         add_test(NAME asan_probe_catches_oob COMMAND asan_probe --trigger-oob)
         set_tests_properties(asan_probe_catches_oob PROPERTIES
             PASS_REGULAR_EXPRESSION "AddressSanitizer: heap-buffer-overflow"
+            ENVIRONMENT "ASAN_OPTIONS=abort_on_error=0:detect_leaks=0"
         )
     endif()
 

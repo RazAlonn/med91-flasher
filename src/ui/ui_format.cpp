@@ -58,25 +58,70 @@ const char* log_level_tag(LogLevel level) {
 
 } // namespace
 
-std::string clean_driver_name(std::string_view raw_name) {
-    std::string out = trim_ascii(raw_name);
-    for (const std::string_view cut : {" J2534", " ISO"}) {
-        const std::size_t pos = find_ci(out, cut);
-        if (pos != std::string_view::npos && pos > 0) {
-            out.resize(pos);
-        }
+StyledText format_cable_badge(const LinkSnapshot& link) {
+    switch (link.state) {
+    case CableState::Connected:
+        return {
+            !link.active_label.empty() ? link.active_label : std::string{"OpenPort 2.0 connected"},
+            Tone::Ok,
+        };
+    case CableState::Searching:
+        return {
+            !link.auto_selected ? std::string{"Selected cable disconnected"}
+                                : std::string{"Searching for OpenPort 2.0..."},
+            Tone::Neutral,
+        };
+    case CableState::DriverBlocked:
+        return {"OpenPort 2.0 driver blocked", Tone::Error};
+    case CableState::PermissionDenied:
+        return {"OpenPort 2.0 permission denied", Tone::Error};
+    case CableState::Busy:
+        return {"OpenPort 2.0 in use", Tone::Warning};
     }
-    return trim_ascii(out);
+    return {"Searching for OpenPort 2.0...", Tone::Neutral};
 }
 
-StyledText format_driver_presence(const Snapshot& snap) {
-    if (snap.selected_driver_dll.empty() && snap.drivers.empty()) {
-        return {"No OpenPort 2.0 J2534 driver found — install OpenPort 2.0 drivers.", Tone::Error};
+StyledText format_cable_guidance(const LinkSnapshot& link) {
+    switch (link.state) {
+    case CableState::Connected:
+        return {"", Tone::Neutral};
+    case CableState::Searching:
+        return {
+            !link.guidance.empty() ? link.guidance
+                                   : std::string{"Connect an OpenPort 2.0 cable over USB."},
+            Tone::Neutral,
+        };
+    case CableState::DriverBlocked:
+        return {
+            !link.guidance.empty()
+                ? link.guidance
+                : std::string{
+                      "Windows blocked openport.sys (Code 39). Uninstall the legacy Tactrix driver "
+                      "to use inbox USB serial, or install openport-winusb."},
+            Tone::Error,
+        };
+    case CableState::PermissionDenied:
+        return {
+            !link.guidance.empty()
+                ? link.guidance
+                : std::string{
+                      "Permission denied for the OpenPort 2.0 serial device. Add your user to "
+                      "dialout or install a udev rule for USB 0403:cc4d."},
+            Tone::Error,
+        };
+    case CableState::Busy:
+        return {
+            !link.guidance.empty()
+                ? link.guidance
+                : std::string{"Close any other application using the OpenPort 2.0 cable."},
+            Tone::Warning,
+        };
     }
-    if (snap.driver_present) {
-        return {"Driver found — connect OpenPort 2.0 cable to vehicle.", Tone::Neutral};
-    }
-    return {"Selected J2534 driver DLL not found on disk.", Tone::Error};
+    return {"", Tone::Neutral};
+}
+
+bool should_show_cable_picker(const LinkSnapshot& link) noexcept {
+    return link.choices.size() > 1U || !link.auto_selected;
 }
 
 StyledText format_voltage(const VoltageSnapshot& voltage) {
@@ -220,7 +265,7 @@ StyledText format_status_banner(const Snapshot& snap) {
     }
 
     if (snap.activity == Activity::Idle && !snap.last_error.empty()) {
-        return {!snap.status_text.empty() ? snap.status_text : snap.last_error, Tone::Error};
+        return {snap.last_error, Tone::Error};
     }
 
     if (!snap.status_text.empty()) {

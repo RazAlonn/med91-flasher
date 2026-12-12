@@ -24,29 +24,63 @@ bool contains_ci(std::string_view haystack, std::string_view needle) {
 
 } // namespace
 
-TEST_CASE("ui_format: clean_driver_name trims J2534 and ISO suffixes") {
-    CHECK(med9::ui::clean_driver_name("OpenPort 2.0 J2534 ISO/CAN/VPW/PWM") == "OpenPort 2.0");
-    CHECK(med9::ui::clean_driver_name("  Tactrix OpenPort 2.0 ISO  ") == "Tactrix OpenPort 2.0");
-    CHECK(med9::ui::clean_driver_name("OpenPort 2.0") == "OpenPort 2.0");
-}
+TEST_CASE("ui_format: cable badge, guidance, and progressive picker visibility") {
+    med9::LinkSnapshot link;
+    link.state = med9::CableState::Searching;
+    link.auto_selected = true;
+    auto searching_badge = med9::ui::format_cable_badge(link);
+    auto searching_guide = med9::ui::format_cable_guidance(link);
+    CHECK(searching_badge.tone == med9::ui::Tone::Neutral);
+    CHECK(contains_ci(searching_badge.text, "searching"));
+    CHECK(searching_guide.tone == med9::ui::Tone::Neutral);
+    CHECK(contains_ci(searching_guide.text, "openport"));
+    CHECK_FALSE(med9::ui::should_show_cable_picker(link));
 
-TEST_CASE("ui_format: driver presence wording is honest") {
-    med9::Snapshot snap;
-    auto missing_all = med9::ui::format_driver_presence(snap);
-    CHECK(missing_all.tone == med9::ui::Tone::Error);
-    CHECK(contains_ci(missing_all.text, "no openport"));
+    // Connected with 1 cable hides dropdown and hides guidance line.
+    link.state = med9::CableState::Connected;
+    link.active_id = "usb:1";
+    link.active_label = "OpenPort 2.0 (COM4)";
+    link.choices = {{"usb:1", "OpenPort 2.0 (COM4)", true}};
+    auto conn_badge = med9::ui::format_cable_badge(link);
+    auto conn_guide = med9::ui::format_cable_guidance(link);
+    CHECK(conn_badge.tone == med9::ui::Tone::Ok);
+    CHECK(conn_badge.text == "OpenPort 2.0 (COM4)");
+    CHECK(conn_guide.text.empty());
+    CHECK_FALSE(med9::ui::should_show_cable_picker(link));
 
-    snap.selected_driver_dll = "C:\\Windows\\SysWOW64\\op20pt32.dll";
-    snap.driver_present = true;
-    auto present = med9::ui::format_driver_presence(snap);
-    CHECK(present.tone == med9::ui::Tone::Neutral);
-    CHECK(contains_ci(present.text, "driver found"));
-    CHECK_FALSE(contains_ci(present.text, "connected"));
+    // 2 cables shows dropdown automatically.
+    link.choices.push_back({"usb:2", "OpenPort 2.0 (COM5)", true});
+    CHECK(med9::ui::should_show_cable_picker(link));
 
-    snap.driver_present = false;
-    auto missing_dll = med9::ui::format_driver_presence(snap);
-    CHECK(missing_dll.tone == med9::ui::Tone::Error);
-    CHECK(contains_ci(missing_dll.text, "not found"));
+    // Manual selection keeps picker visible even with <= 1 cable.
+    link.choices.resize(1U);
+    link.auto_selected = false;
+    CHECK(med9::ui::should_show_cable_picker(link));
+
+    // Windows 11 Code 39 DriverBlocked surfaces error badge + guidance.
+    med9::LinkSnapshot blocked;
+    blocked.state = med9::CableState::DriverBlocked;
+    blocked.guidance = "Uninstall legacy openport.sys or install openport-winusb.";
+    auto blk_badge = med9::ui::format_cable_badge(blocked);
+    auto blk_guide = med9::ui::format_cable_guidance(blocked);
+    CHECK(blk_badge.tone == med9::ui::Tone::Error);
+    CHECK(contains_ci(blk_badge.text, "blocked"));
+    CHECK(blk_guide.tone == med9::ui::Tone::Error);
+    CHECK(contains_ci(blk_guide.text, "openport-winusb"));
+
+    // Linux dialout PermissionDenied surfaces error badge + guidance.
+    med9::LinkSnapshot perm;
+    perm.state = med9::CableState::PermissionDenied;
+    perm.guidance = "Add your user to dialout.";
+    CHECK(med9::ui::format_cable_badge(perm).tone == med9::ui::Tone::Error);
+    CHECK(med9::ui::format_cable_guidance(perm).tone == med9::ui::Tone::Error);
+    CHECK(contains_ci(med9::ui::format_cable_guidance(perm).text, "dialout"));
+
+    // Busy cable surfaces warning badge + guidance.
+    med9::LinkSnapshot busy;
+    busy.state = med9::CableState::Busy;
+    CHECK(med9::ui::format_cable_badge(busy).tone == med9::ui::Tone::Warning);
+    CHECK(med9::ui::format_cable_guidance(busy).tone == med9::ui::Tone::Warning);
 }
 
 TEST_CASE("ui_format: voltage readout and write hint") {
@@ -223,11 +257,29 @@ TEST_CASE("ui_format: stale Confirmed verdict never masks last_error") {
     CHECK(banner.tone == med9::ui::Tone::Error);
     CHECK(contains_ci(banner.text, "cable disconnected"));
 
+    // Benign confirmation status_text must never hide last_error.
+    snap.status_text = "Calibration write confirmed by ECU.";
+    const auto banner_with_benign_status = med9::ui::format_status_banner(snap);
+    CHECK(banner_with_benign_status.tone == med9::ui::Tone::Error);
+    CHECK(banner_with_benign_status.text == snap.last_error);
+
     // Even when status_text is empty, last_error still surfaces as an error.
     snap.status_text.clear();
     const auto banner_no_status = med9::ui::format_status_banner(snap);
     CHECK(banner_no_status.tone == med9::ui::Tone::Error);
     CHECK(contains_ci(banner_no_status.text, "cable disconnected"));
+}
+
+TEST_CASE("ui_format: idle error banner prefers last_error over benign status_text") {
+    med9::Snapshot snap;
+    snap.activity = med9::Activity::Idle;
+    snap.last_flash_verdict = med9::FlashVerdict::None;
+    snap.status_text = "Live data stopped.";
+    snap.last_error = "Unable to create diagnostic CSV file: log.csv";
+
+    const auto banner = med9::ui::format_status_banner(snap);
+    CHECK(banner.tone == med9::ui::Tone::Error);
+    CHECK(banner.text == snap.last_error);
 }
 
 TEST_CASE("ui_format: extreme voltage, elapsed time, and log timestamp edge cases") {

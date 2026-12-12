@@ -6,8 +6,6 @@
 #include <utility>
 #include <variant>
 
-static_assert(sizeof(void*) == 4, "med91-flasher must be built as 32-bit x86.");
-
 namespace med9 {
 
 enum class ErrorKind {

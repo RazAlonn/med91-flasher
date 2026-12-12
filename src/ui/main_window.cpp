@@ -21,16 +21,22 @@ namespace {
 constexpr int kPollIntervalMs = 50;
 constexpr int kProgressMax = 1000;
 
-bool drivers_equal(const std::vector<DriverInfo>& a, const std::vector<DriverInfo>& b) {
+bool cables_equal(const std::vector<CableOption>& a, const std::vector<CableOption>& b) {
     if (a.size() != b.size()) {
         return false;
     }
     for (std::size_t i = 0; i < a.size(); ++i) {
-        if (a[i].name != b[i].name || a[i].dll_path != b[i].dll_path) {
+        if (a[i].id != b[i].id || a[i].label != b[i].label || a[i].ready != b[i].ready) {
             return false;
         }
     }
     return true;
+}
+
+bool has_cable_choice(const std::vector<CableOption>& choices, std::string_view id) {
+    return std::any_of(choices.begin(), choices.end(), [&](const CableOption& opt) {
+        return opt.id == id;
+    });
 }
 
 bool logs_equal(const std::vector<LogEntry>& a, const std::vector<LogEntry>& b) {
@@ -58,6 +64,10 @@ bool has_new_warning_since_seq(
     return false;
 }
 
+std::uint64_t latest_log_seq(const Snapshot& snap) noexcept {
+    return snap.log.empty() ? 0U : snap.log.back().seq;
+}
+
 } // namespace
 
 MainWindow::MainWindow(Engine& engine, QWidget* parent)
@@ -70,11 +80,12 @@ MainWindow::MainWindow(Engine& engine, QWidget* parent)
       header_layout_(&header_card_),
       header_top_row_(&header_card_),
       header_top_layout_(&header_top_row_),
-      driver_label_(QStringLiteral("Interface:"), &header_top_row_),
-      driver_combo_(&header_top_row_),
+      cable_label_(QStringLiteral("Interface:"), &header_top_row_),
+      cable_badge_(QStringLiteral("Searching for OpenPort 2.0..."), &header_top_row_),
+      cable_combo_(&header_top_row_),
       voltage_title_(QStringLiteral("OBD Voltage:"), &header_top_row_),
       voltage_value_(QStringLiteral("\u2014"), &header_top_row_),
-      driver_presence_label_(QStringLiteral("Checking J2534 driver..."), &header_card_),
+      cable_guidance_label_(QStringLiteral("Connect an OpenPort 2.0 cable over USB."), &header_card_),
       ecu_group_(QStringLiteral("ECU Data"), &central_widget_),
       ecu_grid_(&ecu_group_),
       bosch_hw_lbl_(QStringLiteral("Bosch HW:"), &ecu_group_),
@@ -130,18 +141,21 @@ MainWindow::MainWindow(Engine& engine, QWidget* parent)
     header_layout_.setSpacing(6);
     header_top_layout_.setContentsMargins(0, 0, 0, 0);
     header_top_layout_.setSpacing(8);
-    driver_combo_.setMinimumWidth(220);
+    cable_combo_.setMinimumWidth(220);
+    cable_combo_.setVisible(false);
     voltage_value_.setFont(monospace_font());
     voltage_value_.setMinimumWidth(90);
     voltage_value_.setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    header_top_layout_.addWidget(&driver_label_);
-    header_top_layout_.addWidget(&driver_combo_, 1);
+    header_top_layout_.addWidget(&cable_label_);
+    header_top_layout_.addWidget(&cable_badge_);
+    header_top_layout_.addWidget(&cable_combo_, 1);
+    header_top_layout_.addStretch(1);
     header_top_layout_.addSpacing(16);
     header_top_layout_.addWidget(&voltage_title_);
     header_top_layout_.addWidget(&voltage_value_);
-    driver_presence_label_.setWordWrap(true);
+    cable_guidance_label_.setWordWrap(true);
     header_layout_.addWidget(&header_top_row_);
-    header_layout_.addWidget(&driver_presence_label_);
+    header_layout_.addWidget(&cable_guidance_label_);
 
     // ECU Data card
     ecu_grid_.setContentsMargins(10, 10, 10, 10);
@@ -229,10 +243,10 @@ MainWindow::MainWindow(Engine& engine, QWidget* parent)
 
     // Wire signals
     QObject::connect(
-        &driver_combo_,
+        &cable_combo_,
         QOverload<int>::of(&QComboBox::currentIndexChanged),
         this,
-        [this](int idx) { on_driver_changed(idx); });
+        [this](int idx) { on_cable_changed(idx); });
     QObject::connect(&identify_btn_, &QPushButton::clicked, this, [this] { on_identify(); });
     QObject::connect(&write_btn_, &QPushButton::clicked, this, [this] { on_write(); });
     QObject::connect(&abort_btn_, &QPushButton::clicked, this, [this] { on_abort(); });
@@ -315,22 +329,29 @@ void MainWindow::apply_snapshot(const Snapshot& snap) {
     if (snap.activity != Activity::PreparingFlash) {
         flash_posted_pending_ = false;
     }
+    if (identify_posted_pending_) {
+        // Clear pending lock once the worker transitions out of Idle or logs completion/error
+        // (handles fast completions that return to Idle before the next 50 ms poll tick).
+        if (snap.activity != Activity::Idle || latest_log_seq(snap) > identify_posted_log_seq_) {
+            identify_posted_pending_ = false;
+        }
+    }
 
-    sync_driver_combo(snap);
-    apply_styled_label(driver_presence_label_, format_driver_presence(snap));
+    sync_cable_controls(snap);
     apply_styled_label(voltage_value_, format_voltage(snap.voltage), true);
     apply_styled_label(hint_label_, format_write_hint(snap.voltage));
     sync_ecu_identity(snap);
 
-    // Mirror derived UiGates directly onto controls.
-    const bool modal_blocked = write_dialog_open_;
-    driver_combo_.setEnabled(snap.gates.can_change_driver && !modal_blocked && !snap.drivers.empty());
-    identify_btn_.setEnabled(snap.gates.can_identify && !modal_blocked);
-    write_btn_.setEnabled(snap.gates.can_write && !modal_blocked);
+    // Mirror derived UiGates directly onto controls, keeping idle actions locked while a
+    // modal write dialog or posted identify request is in flight.
+    const bool ui_blocked = write_dialog_open_ || identify_posted_pending_;
+    cable_combo_.setEnabled(snap.gates.can_change_cable && !ui_blocked);
+    identify_btn_.setEnabled(snap.gates.can_identify && !ui_blocked);
+    write_btn_.setEnabled(snap.gates.can_write && !ui_blocked);
     abort_btn_.setEnabled(snap.gates.can_abort);
     measuring_btn_.setEnabled(
-        (snap.gates.can_measure || snap.activity == Activity::Measuring) && !modal_blocked);
-    fault_codes_btn_.setEnabled(snap.gates.can_faults && !modal_blocked);
+        (snap.gates.can_measure || snap.activity == Activity::Measuring) && !ui_blocked);
+    fault_codes_btn_.setEnabled(snap.gates.can_faults && !ui_blocked);
 
     // Progress bar + elapsed clock + honest status/result banner.
     const double clamped_progress =
@@ -346,57 +367,90 @@ void MainWindow::apply_snapshot(const Snapshot& snap) {
     sync_log_drawer(snap);
 }
 
-void MainWindow::sync_driver_combo(const Snapshot& snap) {
-    const bool list_changed =
-        !driver_combo_initialized_ || !drivers_equal(last_drivers_, snap.drivers);
-    if (list_changed) {
-        driver_combo_initialized_ = true;
-        last_drivers_ = snap.drivers;
-        last_selected_dll_ = snap.selected_driver_dll;
+void MainWindow::sync_cable_controls(const Snapshot& snap) {
+    const LinkSnapshot& link = snap.link;
 
-        const QSignalBlocker blocker(driver_combo_);
-        driver_combo_.clear();
-        if (snap.drivers.empty()) {
-            driver_combo_.addItem(QStringLiteral("No OpenPort 2.0 driver found"), QString());
-            return;
+    if (pending_cable_select_.has_value()) {
+        // Hold the user's choice across 50 ms poll ticks until the worker publishes the
+        // matching preferred cable (or a staged flash rejects queued cable switches).
+        const bool pending_confirmed =
+            (link.preferred_id == *pending_cable_select_) &&
+            (link.auto_selected == pending_cable_select_->empty());
+        if (pending_confirmed || snap.activity == Activity::PreparingFlash) {
+            pending_cable_select_.reset();
         }
+    }
+
+    const std::string desired_id = pending_cable_select_.has_value()
+        ? *pending_cable_select_
+        : (link.auto_selected
+               ? std::string{}
+               : (!link.preferred_id.empty() ? link.preferred_id : link.active_id));
+
+    const bool show_picker = should_show_cable_picker(link) || !desired_id.empty();
+
+    apply_styled_label(cable_badge_, format_cable_badge(link), true);
+    cable_combo_.setVisible(show_picker);
+    cable_badge_.setVisible(!show_picker || link.state != CableState::Connected);
+
+    const StyledText guidance = format_cable_guidance(link);
+    const bool has_guidance = !guidance.text.empty();
+    cable_guidance_label_.setVisible(has_guidance);
+    if (has_guidance) {
+        apply_styled_label(cable_guidance_label_, guidance);
+    }
+
+    const std::string missing_id =
+        (!desired_id.empty() && !has_cable_choice(link.choices, desired_id)) ? desired_id
+                                                                             : std::string{};
+
+    const bool list_changed =
+        !cable_combo_initialized_ || !cables_equal(last_cables_, link.choices) ||
+        last_missing_cable_id_ != missing_id;
+    if (list_changed) {
+        cable_combo_initialized_ = true;
+        last_cables_ = link.choices;
+        last_missing_cable_id_ = missing_id;
+        last_synced_cable_id_ = desired_id;
+
+        const QSignalBlocker blocker(cable_combo_);
+        cable_combo_.clear();
+        cable_combo_.addItem(QStringLiteral("Auto"), QString());
 
         int selected_idx = 0;
-        for (std::size_t i = 0; i < snap.drivers.size(); ++i) {
-            const DriverInfo& drv = snap.drivers[i];
-            const QString display = to_qstring(clean_driver_name(drv.name));
-            const QString dll = to_qstring(drv.dll_path);
-            driver_combo_.addItem(display.isEmpty() ? dll : display, dll);
-            if (drv.dll_path == snap.selected_driver_dll) {
-                selected_idx = static_cast<int>(i);
+        for (const CableOption& opt : link.choices) {
+            const QString id_q = to_qstring(opt.id);
+            const QString label_q = opt.label.empty() ? id_q : to_qstring(opt.label);
+            cable_combo_.addItem(label_q, id_q);
+            if (!desired_id.empty() && opt.id == desired_id) {
+                selected_idx = cable_combo_.count() - 1;
             }
         }
-        driver_combo_.setCurrentIndex(selected_idx);
+        if (!missing_id.empty()) {
+            const QString id_q = to_qstring(missing_id);
+            cable_combo_.addItem(QStringLiteral("%1 (disconnected)").arg(id_q), id_q);
+            selected_idx = cable_combo_.count() - 1;
+        }
+        cable_combo_.setCurrentIndex(selected_idx);
         return;
     }
 
-    if (snap.drivers.empty()) {
-        last_selected_dll_ = snap.selected_driver_dll;
+    const std::string current_combo_id = cable_combo_.currentData().toString().toStdString();
+    if (last_synced_cable_id_ == desired_id && current_combo_id == desired_id) {
         return;
     }
+    last_synced_cable_id_ = desired_id;
 
-    const std::string current_combo_dll = driver_combo_.currentData().toString().toStdString();
-    if (last_selected_dll_ == snap.selected_driver_dll &&
-        current_combo_dll == snap.selected_driver_dll) {
-        return;
-    }
-    last_selected_dll_ = snap.selected_driver_dll;
-
-    int target_idx = -1;
-    for (int i = 0; i < driver_combo_.count(); ++i) {
-        if (driver_combo_.itemData(i).toString().toStdString() == snap.selected_driver_dll) {
+    int target_idx = 0;
+    for (int i = 0; i < cable_combo_.count(); ++i) {
+        if (cable_combo_.itemData(i).toString().toStdString() == desired_id) {
             target_idx = i;
             break;
         }
     }
-    if (target_idx >= 0 && driver_combo_.currentIndex() != target_idx) {
-        const QSignalBlocker blocker(driver_combo_);
-        driver_combo_.setCurrentIndex(target_idx);
+    if (cable_combo_.currentIndex() != target_idx) {
+        const QSignalBlocker blocker(cable_combo_);
+        cable_combo_.setCurrentIndex(target_idx);
     }
 }
 
@@ -472,23 +526,37 @@ void MainWindow::update_log_toggle_button() {
     }
 }
 
-void MainWindow::on_driver_changed(int index) {
+void MainWindow::on_cable_changed(int index) {
     if (index < 0) {
         return;
     }
-    const QString dll = driver_combo_.itemData(index).toString();
-    if (dll.isEmpty()) {
+    const Snapshot live_snap = engine_.snapshot();
+    if (write_dialog_open_ || identify_posted_pending_ || !live_snap.gates.can_change_cable) {
+        sync_cable_controls(live_snap);
         return;
     }
-    engine_.post(CmdSelectDriver{dll.toStdString()});
+    const std::string cable_id = cable_combo_.itemData(index).toString().toStdString();
+    pending_cable_select_ = cable_id;
+    last_synced_cable_id_ = cable_id;
+    engine_.post(CmdSelectCable{cable_id});
 }
 
 void MainWindow::on_identify() {
+    if (write_dialog_open_ || identify_posted_pending_) {
+        return;
+    }
+    const Snapshot live_snap = engine_.snapshot();
+    if (!live_snap.gates.can_identify) {
+        return;
+    }
+    identify_posted_pending_ = true;
+    identify_posted_log_seq_ = latest_log_seq(live_snap);
+    apply_snapshot(live_snap);
     engine_.post(CmdConnectSecurity{});
 }
 
 void MainWindow::on_write() {
-    if (write_dialog_open_ || !engine_.snapshot().gates.can_write) {
+    if (write_dialog_open_ || identify_posted_pending_ || !engine_.snapshot().gates.can_write) {
         return;
     }
     write_dialog_open_ = true;
@@ -565,10 +633,16 @@ void MainWindow::on_abort() {
 }
 
 void MainWindow::on_open_measuring() {
+    if (write_dialog_open_ || identify_posted_pending_) {
+        return;
+    }
     measuring_dialog_.open_and_sync(engine_.snapshot());
 }
 
 void MainWindow::on_open_fault_codes() {
+    if (write_dialog_open_ || identify_posted_pending_) {
+        return;
+    }
     fault_codes_dialog_.open_and_sync(engine_.snapshot());
 }
 

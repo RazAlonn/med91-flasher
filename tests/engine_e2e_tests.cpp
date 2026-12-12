@@ -82,9 +82,9 @@ std::string path_to_utf8_str(const std::filesystem::path& p) {
     return out;
 }
 
-class SilentJ2534Port final : public med9::link_private::J2534Port {
+class SilentCanPort final : public med9::link_private::CanPort {
 public:
-    explicit SilentJ2534Port(std::shared_ptr<std::atomic<std::uint32_t>> tx_count)
+    explicit SilentCanPort(std::shared_ptr<std::atomic<std::uint32_t>> tx_count)
         : tx_count_(std::move(tx_count)) {}
 
     med9::Done write_can(
@@ -106,8 +106,8 @@ public:
         return std::optional<med9::link_private::RawCanFrame>{std::nullopt};
     }
 
-    med9::Result<std::uint32_t> read_vbatt() override {
-        return 12400U;
+    med9::Result<std::optional<std::uint32_t>> read_vbatt() override {
+        return std::optional<std::uint32_t>{12400U};
     }
 
     void close() noexcept override {}
@@ -165,6 +165,7 @@ struct TransportProbe {
     std::atomic<std::uint32_t> close_calls{0U};
     std::atomic<std::uint32_t> construct_calls{0U};
     std::atomic<std::uint32_t> channel_setup_calls{0U};
+    std::atomic<bool> force_device_lost{false};
     std::function<void()> on_read_voltage;
     std::function<med9::Result<med9::ChannelInfo>(std::function<med9::Result<med9::ChannelInfo>()>)>
         intercept_channel_setup;
@@ -237,6 +238,10 @@ public:
         return inner_.read_voltage();
     }
 
+    [[nodiscard]] bool device_lost() const noexcept override {
+        return probe_->force_device_lost.load(std::memory_order_acquire) || inner_.device_lost();
+    }
+
     void close() noexcept override {
         probe_->record_tid();
         probe_->close_calls.fetch_add(1U, std::memory_order_relaxed);
@@ -251,7 +256,6 @@ private:
 med9::EngineConfig make_test_config() {
     med9::EngineConfig cfg;
     cfg.data_dir = kDataDir.string();
-    cfg.driver_dll_path = "mock_op20pt32.dll";
     return cfg;
 }
 
@@ -308,7 +312,7 @@ TEST_CASE("Engine prepare_cal validates image, stages single-use tickets, and Ca
     CHECK(!prep_snap.gates.can_measure);
     CHECK(!prep_snap.gates.can_faults);
     CHECK(!prep_snap.gates.can_abort);
-    CHECK(!prep_snap.gates.can_change_driver);
+    CHECK(!prep_snap.gates.can_change_cable);
 
     // Cancel returns to Idle and invalidates the ticket.
     engine.post(med9::CmdCancelFlash{});
@@ -692,7 +696,7 @@ TEST_CASE("Engine Identify, ConnectSecurity, live Measuring with Fast Timing + C
     const auto meas_snap = engine.snapshot();
     CHECK(!meas_snap.gates.can_abort);
     CHECK(!meas_snap.gates.can_write);
-    CHECK(!meas_snap.gates.can_change_driver);
+    CHECK(!meas_snap.gates.can_change_cable);
     REQUIRE(meas_snap.measuring_rows.size() == 2U);
     CHECK(meas_snap.measuring_rows.at(0U).name == "Engine Speed (G28)");
     CHECK(meas_snap.measuring_rows.at(1U).name == "Engine Load");
@@ -821,7 +825,7 @@ TEST_CASE("Engine Fault Codes read, Freeze Frame, and atomic Clear & Re-read (cl
     CHECK(engine.snapshot().faults.empty());
 }
 
-TEST_CASE("Engine SelectDriver rebuilds transport on worker thread and log is capped at 200 lines") {
+TEST_CASE("Engine SelectCable rebuilds mock transport on worker thread and log is capped at 200 lines") {
     auto ecu = std::make_shared<med9::test::FirmwareEcu>();
     auto probe = std::make_shared<TransportProbe>();
 
@@ -839,12 +843,12 @@ TEST_CASE("Engine SelectDriver rebuilds transport on worker thread and log is ca
         return probe->construct_calls.load() >= 1U;
     }));
 
-    // Post > 210 driver switches to verify transport rebuild and 200-entry log ring cap.
+    // Post > 210 cable switches to verify transport rebuild and 200-entry log ring cap.
     for (int i = 0; i < 210; ++i) {
-        engine.post(med9::CmdSelectDriver{"mock_driver_" + std::to_string(i) + ".dll"});
+        engine.post(med9::CmdSelectCable{"mock_cable_" + std::to_string(i)});
     }
     REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
-        return s.selected_driver_dll == "mock_driver_209.dll";
+        return s.link.active_id == "mock_cable_209";
     }));
 
     const auto snap = engine.snapshot();
@@ -1020,7 +1024,7 @@ TEST_CASE("Engine abort() lifecycle: no sticky leak after Writing, no wipe durin
     }
 }
 
-TEST_CASE("Engine abort() and destructor interrupt unresponsive OpenPortTp20 channel_setup promptly") {
+TEST_CASE("Engine abort() and destructor interrupt unresponsive Link channel_setup promptly") {
     auto tx_count = std::make_shared<std::atomic<std::uint32_t>>(0U);
     auto wall_start = std::chrono::steady_clock::now();
 
@@ -1028,9 +1032,9 @@ TEST_CASE("Engine abort() and destructor interrupt unresponsive OpenPortTp20 cha
         med9::Engine engine(
             make_test_config(),
             [tx_count]() -> std::unique_ptr<med9::Transport> {
-                auto port = std::make_unique<SilentJ2534Port>(tx_count);
+                auto port = std::make_unique<SilentCanPort>(tx_count);
                 return med9::link_private::OpenPortTestAccess::create_with_port(
-                    med9::OpenPortTp20::kDefaultEcuDest, std::move(port));
+                    med9::Link::kDefaultEcuDest, std::move(port));
             },
             med9::ClockFactory{});
 
@@ -1136,7 +1140,6 @@ TEST_CASE("Engine handles UTF-8 non-ASCII data_dir, prepare_cal path, and CSV pa
 
     med9::EngineConfig cfg;
     cfg.data_dir = path_to_utf8_str(data_copy);
-    cfg.driver_dll_path = "mock_op20pt32.dll";
 
     med9::Engine engine(
         cfg,
@@ -1305,4 +1308,840 @@ TEST_CASE("Engine clears stale flash verdict on subsequent ops and disables fast
     REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
         return s.activity == med9::Activity::Idle;
     }));
+}
+
+
+TEST_CASE("Engine hot-plugs Link through Searching, DriverBlocked, Connected, CmdSelectCable, and clean unplug") {
+    struct SharedHw {
+        std::mutex mtx;
+        med9::link_private::HostProbe probe;
+        std::uint32_t mv_a = 12400U;
+        std::uint32_t mv_b = 12800U;
+    };
+
+    class VbattOnlyPort final : public med9::link_private::CanPort {
+    public:
+        VbattOnlyPort(std::shared_ptr<SharedHw> hw, bool is_b)
+            : hw_(std::move(hw)), is_b_(is_b) {}
+
+        med9::Done write_can(std::uint32_t, std::span<const std::uint8_t>, std::uint32_t) override {
+            return med9::ok();
+        }
+        med9::Result<std::optional<med9::link_private::CanFrame>> read_can(std::uint32_t) override {
+            return std::optional<med9::link_private::CanFrame>{std::nullopt};
+        }
+        med9::Result<std::optional<med9::link_private::RawCanFrame>> read_raw(std::uint32_t) override {
+            return std::optional<med9::link_private::RawCanFrame>{std::nullopt};
+        }
+        med9::Result<std::optional<std::uint32_t>> read_vbatt() override {
+            const std::lock_guard<std::mutex> lock(hw_->mtx);
+            return std::optional<std::uint32_t>{is_b_ ? hw_->mv_b : hw_->mv_a};
+        }
+        void close() noexcept override {}
+
+    private:
+        std::shared_ptr<SharedHw> hw_;
+        bool is_b_ = false;
+    };
+
+    auto hw = std::make_shared<SharedHw>();
+    hw->probe.health = med9::LinkHealth::DriverBlocked;
+    hw->probe.guidance = "Uninstall legacy openport.sys or install openport-winusb.";
+    hw->probe.choices = {
+        med9::CableChoice{"blocked", "OpenPort 2.0", false, med9::LinkHealth::DriverBlocked, hw->probe.guidance},
+    };
+
+    med9::Engine engine(
+        make_test_config(),
+        [hw]() -> std::unique_ptr<med9::Transport> {
+            med9::link_private::LinkHost host;
+            host.probe = [hw]() {
+                const std::lock_guard<std::mutex> lock(hw->mtx);
+                return hw->probe;
+            };
+            host.open = [hw](std::string_view id) {
+                const std::lock_guard<std::mutex> lock(hw->mtx);
+                med9::link_private::HostOpenResult res;
+                for (const auto& c : hw->probe.choices) {
+                    if ((id.empty() && c.ready) || (c.id == id && c.ready)) {
+                        res.label = c.label;
+                        res.health = med9::LinkHealth::Connected;
+                        res.port = std::make_unique<VbattOnlyPort>(hw, c.id == "cable-b");
+                        return res;
+                    }
+                }
+                res.health = hw->probe.health;
+                res.guidance = hw->probe.guidance;
+                return res;
+            };
+            return med9::link_private::OpenPortTestAccess::create_with_host(
+                med9::Link::kDefaultEcuDest, std::move(host));
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    // 1. Surfaces DriverBlocked from idle Link::poll().
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.link.state == med9::CableState::DriverBlocked;
+    }));
+    CHECK(engine.snapshot().link.guidance.find("openport-winusb") != std::string::npos);
+
+    // 2. Two ready cables appear -> auto-selects cable-a (12.4 V).
+    {
+        const std::lock_guard<std::mutex> lock(hw->mtx);
+        hw->probe.health = med9::LinkHealth::Searching;
+        hw->probe.guidance.clear();
+        hw->probe.choices = {
+            med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+            med9::CableChoice{"cable-b", "OpenPort 2.0 (COM5)", true, med9::LinkHealth::Searching, {}},
+        };
+    }
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.link.state == med9::CableState::Connected &&
+               s.link.active_id == "cable-a" &&
+               s.voltage.status == med9::VoltageStatus::Millivolts &&
+               s.voltage.millivolts == 12400U;
+    }));
+    CHECK(engine.snapshot().link.choices.size() == 2U);
+    CHECK(engine.snapshot().link.auto_selected);
+
+    // 3. Pin cable-b via CmdSelectCable -> connects to cable-b (12.8 V).
+    engine.post(med9::CmdSelectCable{"cable-b"});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.link.state == med9::CableState::Connected &&
+               s.link.active_id == "cable-b" &&
+               !s.link.auto_selected &&
+               s.voltage.status == med9::VoltageStatus::Millivolts &&
+               s.voltage.millivolts == 12800U;
+    }));
+
+    // 4. Unplug cable-b while cable-a remains -> stays Searching + Unavailable (never ReadFailed, never hops).
+    {
+        const std::lock_guard<std::mutex> lock(hw->mtx);
+        hw->probe.choices = {
+            med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+        };
+    }
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.link.state == med9::CableState::Searching &&
+               s.voltage.status == med9::VoltageStatus::Unavailable;
+    }));
+    CHECK(engine.snapshot().voltage.status != med9::VoltageStatus::ReadFailed);
+    CHECK(!engine.snapshot().link.auto_selected);
+}
+
+TEST_CASE("Engine rejects invalid UTF-8 paths in prepare_cal and Measuring CSV without throwing") {
+    auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+    ecu->voltage_mv = 12500U;
+    auto probe = std::make_shared<TransportProbe>();
+
+    med9::Engine engine(
+        make_test_config(),
+        [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+            return std::make_unique<ProbingTransport>(*ecu, probe);
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    const med9::ImageCheck bad_prep = engine.prepare_cal("\xFF\xFE/invalid_utf8.bin");
+    CHECK(!bad_prep.ok);
+    CHECK(!bad_prep.reject_reason.empty());
+    CHECK(engine.snapshot().activity == med9::Activity::Idle);
+
+    med9::CmdStartMeasuring cmd;
+    cmd.groups = {1U};
+    cmd.csv_path = "\xFF\xFE/invalid_utf8.csv";
+    engine.post(std::move(cmd));
+
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Measuring && !s.last_error.empty();
+    }));
+    const auto meas_snap = engine.snapshot();
+    CHECK(!meas_snap.csv_recording_active);
+    CHECK(meas_snap.csv_rows_written == 0U);
+
+    engine.post(med9::CmdStopMeasuring{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle;
+    }));
+}
+
+TEST_CASE("Engine serializes CmdSelectCable and prepare_cal with no TOCTOU race or deadlock") {
+    struct SharedSwitchHw {
+        std::mutex mtx;
+        std::condition_variable cv;
+        bool in_close_a = false;
+        bool allow_close_a = false;
+        std::vector<std::string> opened_ids;
+    };
+
+    class BlockingClosePort final : public med9::link_private::CanPort {
+    public:
+        BlockingClosePort(std::shared_ptr<SharedSwitchHw> hw, std::string id, std::uint32_t mv)
+            : hw_(std::move(hw)), id_(std::move(id)), mv_(mv) {}
+
+        med9::Done write_can(std::uint32_t, std::span<const std::uint8_t>, std::uint32_t) override {
+            return med9::ok();
+        }
+        med9::Result<std::optional<med9::link_private::CanFrame>> read_can(std::uint32_t) override {
+            return std::optional<med9::link_private::CanFrame>{std::nullopt};
+        }
+        med9::Result<std::optional<med9::link_private::RawCanFrame>> read_raw(std::uint32_t) override {
+            return std::optional<med9::link_private::RawCanFrame>{std::nullopt};
+        }
+        med9::Result<std::optional<std::uint32_t>> read_vbatt() override {
+            return std::optional<std::uint32_t>{mv_};
+        }
+        void close() noexcept override {
+            if (id_ == "cable-a") {
+                std::unique_lock<std::mutex> lock(hw_->mtx);
+                if (!hw_->in_close_a) {
+                    hw_->in_close_a = true;
+                    hw_->cv.notify_all();
+                    hw_->cv.wait_for(lock, 5s, [&] { return hw_->allow_close_a; });
+                }
+            }
+        }
+
+    private:
+        std::shared_ptr<SharedSwitchHw> hw_;
+        std::string id_;
+        std::uint32_t mv_ = 0U;
+    };
+
+    TempFile valid_file("med9_engine_select_cable_race.bin");
+    write_bytes_file(valid_file.path, med9::test::make_valid_bin());
+
+    auto hw = std::make_shared<SharedSwitchHw>();
+
+    med9::Engine engine(
+        make_test_config(),
+        [hw]() -> std::unique_ptr<med9::Transport> {
+            med9::link_private::LinkHost host;
+            host.probe = []() {
+                med9::link_private::HostProbe p;
+                p.health = med9::LinkHealth::Searching;
+                p.choices = {
+                    med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+                    med9::CableChoice{"cable-b", "OpenPort 2.0 (COM5)", true, med9::LinkHealth::Searching, {}},
+                };
+                return p;
+            };
+            host.open = [hw](std::string_view id) {
+                const std::lock_guard<std::mutex> lock(hw->mtx);
+                const std::string target = id.empty() ? std::string{"cable-a"} : std::string{id};
+                hw->opened_ids.push_back(target);
+                med9::link_private::HostOpenResult res;
+                res.health = med9::LinkHealth::Connected;
+                res.label = (target == "cable-b") ? "OpenPort 2.0 (COM5)" : "OpenPort 2.0 (COM4)";
+                res.port = std::make_unique<BlockingClosePort>(hw, target, (target == "cable-b") ? 0U : 12600U);
+                return res;
+            };
+            return med9::link_private::OpenPortTestAccess::create_with_host(
+                med9::Link::kDefaultEcuDest, std::move(host));
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    // Wait for cable-a at 12.6 V.
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.link.state == med9::CableState::Connected &&
+               s.link.active_id == "cable-a" &&
+               s.voltage.status == med9::VoltageStatus::Millivolts &&
+               s.voltage.millivolts == 12600U;
+    }));
+
+    // Pause handle_select_cable("cable-b") mid-close and call prepare_cal() concurrently.
+    engine.post(med9::CmdSelectCable{"cable-b"});
+    {
+        std::unique_lock<std::mutex> lock(hw->mtx);
+        REQUIRE(hw->cv.wait_for(lock, 5s, [&] { return hw->in_close_a; }));
+    }
+
+    // Must reject cleanly without deadlocking or staging PreparingFlash on stale cable-a voltage.
+    const med9::ImageCheck raced = engine.prepare_cal(valid_file.path.string());
+    CHECK(!raced.ok);
+    CHECK(raced.ticket_id == 0U);
+
+    {
+        const std::lock_guard<std::mutex> lock(hw->mtx);
+        hw->allow_close_a = true;
+    }
+    hw->cv.notify_all();
+
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle &&
+               s.link.preferred_id == "cable-b" &&
+               s.link.active_id == "cable-b";
+    }));
+
+    // Switch back to cable-a (12.6 V), stage PreparingFlash, and verify CmdSelectCable is refused.
+    engine.post(med9::CmdSelectCable{"cable-a"});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.link.active_id == "cable-a" &&
+               s.voltage.status == med9::VoltageStatus::Millivolts &&
+               s.voltage.millivolts == 12600U;
+    }));
+    const med9::ImageCheck staged = engine.prepare_cal(valid_file.path.string());
+    REQUIRE(staged.ok);
+    engine.post(med9::CmdSelectCable{"cable-b"});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return std::any_of(s.log.begin(), s.log.end(), [](const med9::LogEntry& e) {
+            return e.text.find("Cannot change cable while a calibration write is staged.") != std::string::npos;
+        });
+    }));
+    const auto prep_snap = engine.snapshot();
+    CHECK(prep_snap.activity == med9::Activity::PreparingFlash);
+    CHECK(prep_snap.link.active_id == "cable-a");
+    CHECK(prep_snap.link.preferred_id == "cable-a");
+
+    engine.post(med9::CmdCancelFlash{staged.ticket_id});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle;
+    }));
+}
+
+TEST_CASE("Engine draining aborted stale CmdFlashCal preserves newly staged ticket") {
+    auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+    ecu->voltage_mv = 12500U;
+    auto probe = std::make_shared<TransportProbe>();
+
+    std::mutex gate_mtx;
+    std::condition_variable gate_cv;
+    bool in_voltage_poll = false;
+    bool allow_voltage_return = false;
+
+    probe->on_read_voltage = [&]() {
+        std::unique_lock<std::mutex> lock(gate_mtx);
+        if (!in_voltage_poll) {
+            in_voltage_poll = true;
+            gate_cv.notify_all();
+            gate_cv.wait_for(lock, 5s, [&] { return allow_voltage_return; });
+        }
+    };
+
+    TempFile valid_file("med9_engine_aborted_stale_ticket.bin");
+    write_bytes_file(valid_file.path, med9::test::make_valid_bin());
+
+    med9::Engine engine(
+        make_test_config(),
+        [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+            return std::make_unique<ProbingTransport>(*ecu, probe);
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    {
+        std::unique_lock<std::mutex> lock(gate_mtx);
+        REQUIRE(gate_cv.wait_for(lock, 5s, [&] { return in_voltage_poll; }));
+    }
+
+    const med9::ImageCheck t1 = engine.prepare_cal(valid_file.path.string());
+    REQUIRE(t1.ok);
+    engine.post(med9::CmdFlashCal{t1.ticket_id, "FLASH"});
+    engine.abort();
+
+    const med9::ImageCheck t2 = engine.prepare_cal(valid_file.path.string());
+    REQUIRE(t2.ok);
+    REQUIRE(t2.ticket_id != t1.ticket_id);
+
+    {
+        const std::lock_guard<std::mutex> lock(gate_mtx);
+        allow_voltage_return = true;
+    }
+    gate_cv.notify_all();
+
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return std::any_of(s.log.begin(), s.log.end(), [](const med9::LogEntry& e) {
+            return e.text.find("stale calibration ticket") != std::string::npos;
+        });
+    }));
+
+    const med9::Snapshot after_drain = engine.snapshot();
+    CHECK(after_drain.activity == med9::Activity::PreparingFlash);
+    CHECK(after_drain.last_flash_verdict == med9::FlashVerdict::None);
+    CHECK(!after_drain.gates.can_identify);
+    CHECK(!after_drain.gates.can_write);
+
+    const std::uint32_t reads_before = probe->voltage_reads.load();
+    std::this_thread::sleep_for(80ms);
+    CHECK(probe->voltage_reads.load() == reads_before);
+
+    engine.post(med9::CmdFlashCal{t2.ticket_id, "FLASH"});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle &&
+               s.last_flash_verdict == med9::FlashVerdict::Confirmed;
+    }));
+}
+
+TEST_CASE("Engine exits Measuring to Idle when enable_fast_timing fails with Link error") {
+    auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+    auto probe = std::make_shared<TransportProbe>();
+    std::atomic<bool> ecu_offline{false};
+
+    probe->intercept_channel_setup =
+        [&](std::function<med9::Result<med9::ChannelInfo>()> next) -> med9::Result<med9::ChannelInfo> {
+        if (ecu_offline.load(std::memory_order_acquire)) {
+            return med9::Error::link("no TP2.0 setup reply (ECU unreachable)");
+        }
+        return next();
+    };
+    probe->intercept_send =
+        [&](std::span<const std::uint8_t> msg,
+            std::function<med9::Bytes(std::span<const std::uint8_t>)> next) -> med9::Bytes {
+        if (ecu_offline.load(std::memory_order_acquire)) {
+            return {};
+        }
+        return next(msg);
+    };
+
+    med9::Engine engine(
+        make_test_config(),
+        [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+            return std::make_unique<ProbingTransport>(*ecu, probe);
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    engine.post(med9::CmdIdentify{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle && s.has_identity;
+    }));
+
+    ecu_offline.store(true, std::memory_order_release);
+    engine.post(med9::CmdStartMeasuring{{1U}, true, {}, {}});
+
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle && !s.last_error.empty();
+    }));
+    const auto snap = engine.snapshot();
+    CHECK(snap.activity == med9::Activity::Idle);
+    CHECK(!snap.fast_timing_active);
+    CHECK(snap.last_error.find("unreachable") != std::string::npos);
+}
+
+TEST_CASE("Engine Measuring queue-drain loop stops on abort without dropping post-abort commands") {
+    auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+    auto probe = std::make_shared<TransportProbe>();
+    std::atomic<std::uint32_t> fault_reads{0U};
+
+    probe->intercept_send =
+        [&](std::span<const std::uint8_t> msg,
+            std::function<med9::Bytes(std::span<const std::uint8_t>)> next) -> med9::Bytes {
+        if (msg.size() == 4U && msg[0] == 0x18U && msg[1] == 0x00U &&
+            msg[2] == 0xFFU && msg[3] == 0x00U) {
+            fault_reads.fetch_add(1U, std::memory_order_release);
+            return {0x58U, 0x01U, 0xFFU, 0xFFU, 0x88U};
+        }
+        return next(msg);
+    };
+
+    med9::Engine engine(
+        make_test_config(),
+        [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+            return std::make_unique<ProbingTransport>(*ecu, probe);
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    for (int attempt = 0; attempt < 10; ++attempt) {
+        engine.post(med9::CmdStartMeasuring{{1U}, false, {}, {}});
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Measuring && s.measuring_samples >= 1U;
+        }));
+
+        const std::uint32_t reads_before = fault_reads.load(std::memory_order_acquire);
+        for (int k = 0; k < 100; ++k) {
+            engine.post(med9::CmdIdentify{});
+        }
+        engine.abort();
+        engine.post(med9::CmdReadFaults{});
+
+        REQUIRE(wait_until(engine, [&](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Idle &&
+                   !s.abort_pending &&
+                   fault_reads.load(std::memory_order_acquire) > reads_before;
+        }));
+    }
+}
+
+TEST_CASE("Engine abort or adapter loss during read_ecu_ident preserves prior identity and reports error") {
+    SUBCASE("Abort during Identify and ConnectSecurity does not clobber identity or report success") {
+        auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+        auto probe = std::make_shared<TransportProbe>();
+
+        std::mutex gate_mtx;
+        std::condition_variable gate_cv;
+        bool arm = false;
+        bool hit = false;
+        bool release = false;
+
+        probe->on_send = [&](std::span<const std::uint8_t> msg) {
+            if (msg.size() == 2U && msg[0] == 0x1AU && msg[1] == 0x94U) {
+                std::unique_lock<std::mutex> lock(gate_mtx);
+                if (arm && !hit) {
+                    hit = true;
+                    gate_cv.notify_all();
+                    gate_cv.wait_for(lock, 5s, [&] { return release; });
+                }
+            }
+        };
+
+        med9::Engine engine(
+            make_test_config(),
+            [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+                return std::make_unique<ProbingTransport>(*ecu, probe);
+            },
+            []() -> std::unique_ptr<med9::Clock> {
+                return std::make_unique<med9::test::VirtualClock>();
+            });
+
+        engine.post(med9::CmdIdentify{});
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Idle && s.has_identity;
+        }));
+        const auto before = engine.snapshot();
+        REQUIRE(!before.identity.system_name.empty());
+        REQUIRE(!before.identity.flash_counter.empty());
+
+        // Abort mid-Identify at LID 0x94.
+        {
+            const std::lock_guard<std::mutex> lock(gate_mtx);
+            arm = true;
+            hit = false;
+            release = false;
+        }
+        engine.post(med9::CmdIdentify{});
+        {
+            std::unique_lock<std::mutex> lock(gate_mtx);
+            REQUIRE(gate_cv.wait_for(lock, 5s, [&] { return hit; }));
+        }
+        engine.abort();
+        {
+            const std::lock_guard<std::mutex> lock(gate_mtx);
+            release = true;
+        }
+        gate_cv.notify_all();
+
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Idle && !s.abort_pending && !s.last_error.empty();
+        }));
+        const auto after_id = engine.snapshot();
+        CHECK(after_id.last_error == "Identify aborted.");
+        CHECK(after_id.identity.system_name == before.identity.system_name);
+        CHECK(after_id.identity.flash_counter == before.identity.flash_counter);
+        REQUIRE(!after_id.log.empty());
+        CHECK(after_id.log.back().level == med9::LogLevel::Warning);
+
+        // Abort mid-ConnectSecurity at LID 0x94.
+        {
+            const std::lock_guard<std::mutex> lock(gate_mtx);
+            arm = true;
+            hit = false;
+            release = false;
+        }
+        engine.post(med9::CmdConnectSecurity{});
+        {
+            std::unique_lock<std::mutex> lock(gate_mtx);
+            REQUIRE(gate_cv.wait_for(lock, 5s, [&] { return hit; }));
+        }
+        engine.abort();
+        {
+            const std::lock_guard<std::mutex> lock(gate_mtx);
+            release = true;
+        }
+        gate_cv.notify_all();
+
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Idle &&
+                   !s.abort_pending &&
+                   s.last_error == "Security connect aborted.";
+        }));
+        const auto after_sec = engine.snapshot();
+        CHECK(after_sec.identity.system_name == before.identity.system_name);
+        CHECK(after_sec.identity.flash_counter == before.identity.flash_counter);
+    }
+
+    SUBCASE("Adapter disconnect during read_ecu_ident reports error instead of false success") {
+        auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+        auto probe = std::make_shared<TransportProbe>();
+
+        probe->intercept_send =
+            [&](std::span<const std::uint8_t> msg,
+                std::function<med9::Bytes(std::span<const std::uint8_t>)> next) -> med9::Bytes {
+            if (msg.size() == 2U && msg[0] == 0x1AU) {
+                probe->force_device_lost.store(true, std::memory_order_release);
+                return {};
+            }
+            return next(msg);
+        };
+
+        med9::Engine engine(
+            make_test_config(),
+            [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+                return std::make_unique<ProbingTransport>(*ecu, probe);
+            },
+            []() -> std::unique_ptr<med9::Clock> {
+                return std::make_unique<med9::test::VirtualClock>();
+            });
+
+        engine.post(med9::CmdIdentify{});
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Idle && !s.last_error.empty();
+        }));
+        const auto snap = engine.snapshot();
+        CHECK(!snap.has_identity);
+        CHECK(snap.last_error.find("disconnected") != std::string::npos);
+    }
+}
+
+TEST_CASE("Engine CmdSelectCable resets stale Connected state and records preferred_id when queued") {
+    class ReadyPort final : public med9::link_private::CanPort {
+    public:
+        med9::Done write_can(std::uint32_t, std::span<const std::uint8_t>, std::uint32_t) override {
+            return med9::ok();
+        }
+        med9::Result<std::optional<med9::link_private::CanFrame>> read_can(std::uint32_t) override {
+            return std::optional<med9::link_private::CanFrame>{std::nullopt};
+        }
+        med9::Result<std::optional<med9::link_private::RawCanFrame>> read_raw(std::uint32_t) override {
+            return std::optional<med9::link_private::RawCanFrame>{std::nullopt};
+        }
+        med9::Result<std::optional<std::uint32_t>> read_vbatt() override {
+            return std::optional<std::uint32_t>{12400U};
+        }
+        void close() noexcept override {}
+    };
+
+    med9::Engine engine(
+        make_test_config(),
+        []() -> std::unique_ptr<med9::Transport> {
+            med9::link_private::LinkHost host;
+            host.probe = []() {
+                med9::link_private::HostProbe p;
+                p.health = med9::LinkHealth::Searching;
+                p.choices = {
+                    med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+                };
+                return p;
+            };
+            host.open = [](std::string_view id) {
+                med9::link_private::HostOpenResult res;
+                if (id.empty() || id == "cable-a") {
+                    res.health = med9::LinkHealth::Connected;
+                    res.label = "OpenPort 2.0 (COM4)";
+                    res.port = std::make_unique<ReadyPort>();
+                    return res;
+                }
+                res.health = med9::LinkHealth::Searching;
+                res.error = med9::Error::device_open("Selected OpenPort 2.0 cable is not connected.");
+                return res;
+            };
+            return med9::link_private::OpenPortTestAccess::create_with_host(
+                med9::Link::kDefaultEcuDest, std::move(host));
+        },
+        med9::ClockFactory{});
+
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.link.state == med9::CableState::Connected && s.link.active_id == "cable-a";
+    }));
+
+    // Queue missing cable-b immediately followed by CmdIdentify so handle_select_cable skips idle poll.
+    engine.post(med9::CmdSelectCable{"cable-b"});
+    engine.post(med9::CmdIdentify{});
+
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle &&
+               s.last_error.find("not connected") != std::string::npos;
+    }));
+
+    const auto snap = engine.snapshot();
+    CHECK(snap.link.state == med9::CableState::Searching);
+    CHECK(snap.link.preferred_id == "cable-b");
+    CHECK(!snap.link.auto_selected);
+    CHECK(snap.link.active_id.empty());
+    CHECK(snap.link.active_label.empty());
+}
+
+TEST_CASE("Engine failed Identify clears DiagSession channel generation before Measuring") {
+    auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+    auto probe = std::make_shared<TransportProbe>();
+    std::atomic<bool> ecu_offline{false};
+
+    probe->intercept_channel_setup =
+        [&](std::function<med9::Result<med9::ChannelInfo>()> next) -> med9::Result<med9::ChannelInfo> {
+        if (ecu_offline.load(std::memory_order_acquire)) {
+            return med9::Error::link("no TP2.0 setup reply (ECU unreachable)");
+        }
+        return next();
+    };
+    probe->intercept_send =
+        [&](std::span<const std::uint8_t> msg,
+            std::function<med9::Bytes(std::span<const std::uint8_t>)> next) -> med9::Bytes {
+        if (ecu_offline.load(std::memory_order_acquire)) {
+            return {};
+        }
+        return next(msg);
+    };
+
+    med9::Engine engine(
+        make_test_config(),
+        [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+            return std::make_unique<ProbingTransport>(*ecu, probe);
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    engine.post(med9::CmdIdentify{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle && s.has_identity;
+    }));
+
+    ecu_offline.store(true, std::memory_order_release);
+    engine.post(med9::CmdIdentify{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle && !s.last_error.empty();
+    }));
+
+    // Subsequent Measuring with fast_timing=false must reconnect and fail cleanly to Idle.
+    const std::uint32_t setups_before_meas = probe->channel_setup_calls.load();
+    engine.post(med9::CmdStartMeasuring{{1U}, false, {}, {}});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle &&
+               s.last_error == "no TP2.0 setup reply (ECU unreachable)";
+    }));
+    CHECK(engine.snapshot().activity == med9::Activity::Idle);
+    const std::uint32_t setups_after_meas = probe->channel_setup_calls.load();
+    CHECK(setups_after_meas > setups_before_meas);
+    std::this_thread::sleep_for(50ms);
+    CHECK(probe->channel_setup_calls.load() == setups_after_meas);
+}
+
+TEST_CASE("Engine clears Snapshot fast_timing_active on channel rebuilds and fatal measuring errors") {
+    auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+    auto probe = std::make_shared<TransportProbe>();
+    std::atomic<bool> fail_device{false};
+
+    probe->intercept_channel_setup =
+        [&](std::function<med9::Result<med9::ChannelInfo>()> next) -> med9::Result<med9::ChannelInfo> {
+        if (fail_device.load(std::memory_order_acquire)) {
+            return med9::Error::device_open("OpenPort 2.0 cable unplugged");
+        }
+        return next();
+    };
+    probe->intercept_send =
+        [&](std::span<const std::uint8_t> msg,
+            std::function<med9::Bytes(std::span<const std::uint8_t>)> next) -> med9::Bytes {
+        if (fail_device.load(std::memory_order_acquire)) {
+            return {};
+        }
+        if (msg.size() == 4U && msg[0] == 0x18U && msg[1] == 0x00U &&
+            msg[2] == 0xFFU && msg[3] == 0x00U) {
+            return {0x58U, 0x01U, 0xFFU, 0xFFU, 0x88U};
+        }
+        return next(msg);
+    };
+
+    med9::Engine engine(
+        make_test_config(),
+        [ecu, probe]() -> std::unique_ptr<med9::Transport> {
+            return std::make_unique<ProbingTransport>(*ecu, probe);
+        },
+        []() -> std::unique_ptr<med9::Clock> {
+            return std::make_unique<med9::test::VirtualClock>();
+        });
+
+    // 1. Engage fast timing, stop, then rebuild channel via CmdReadFaults -> fast_timing_active false.
+    engine.post(med9::CmdStartMeasuring{{1U}, true, {}, {}});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Measuring && s.fast_timing_active;
+    }));
+    engine.post(med9::CmdStopMeasuring{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle;
+    }));
+
+    engine.post(med9::CmdReadFaults{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle && s.has_read_faults;
+    }));
+    CHECK(!engine.snapshot().fast_timing_active);
+
+    // 2. Re-engage fast timing, stop, then rebuild channel via CmdIdentify -> fast_timing_active false.
+    engine.post(med9::CmdStartMeasuring{{1U}, true, {}, {}});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Measuring && s.fast_timing_active;
+    }));
+    engine.post(med9::CmdStopMeasuring{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle;
+    }));
+
+    engine.post(med9::CmdIdentify{});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle && s.has_identity;
+    }));
+    CHECK(!engine.snapshot().fast_timing_active);
+
+    // 3. Re-engage fast timing and trigger fatal DeviceOpen -> fast_timing_active false.
+    engine.post(med9::CmdStartMeasuring{{1U}, true, {}, {}});
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Measuring && s.fast_timing_active;
+    }));
+    fail_device.store(true, std::memory_order_release);
+    REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+        return s.activity == med9::Activity::Idle && !s.last_error.empty();
+    }));
+    CHECK(!engine.snapshot().fast_timing_active);
+}
+
+TEST_CASE("Engine filters out-of-range and duplicate raw measuring groups and shuts down cleanly under load") {
+    auto ecu = std::make_shared<med9::test::FirmwareEcu>();
+    auto tap = std::make_shared<med9::test::FrameTap>(*ecu);
+    auto probe = std::make_shared<TransportProbe>();
+
+    {
+        med9::Engine engine(
+            make_test_config(),
+            [tap, probe]() -> std::unique_ptr<med9::Transport> {
+                return std::make_unique<ProbingTransport>(*tap, probe);
+            },
+            []() -> std::unique_ptr<med9::Clock> {
+                return std::make_unique<med9::test::VirtualClock>();
+            });
+
+        // Out-of-range groups {0, 255} are rejected without sending 21 00 or 21 FF.
+        engine.post(med9::CmdStartMeasuring{{0U, 255U}, false, {}, {}});
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Idle && !s.last_error.empty();
+        }));
+        for (const auto& f : tap->sent) {
+            const bool bad_req = (f.size() == 2U && f[0] == 0x21U && (f[1] == 0x00U || f[1] == 0xFFU));
+            CHECK(!bad_req);
+        }
+
+        // Duplicate groups {1, 1} deduplicate so FirmwareEcu's 2-field block produces 2 rows.
+        engine.post(med9::CmdStartMeasuring{{1U, 1U}, false, {}, {}});
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Measuring && s.measuring_samples >= 1U;
+        }));
+        CHECK(engine.snapshot().measuring_rows.size() == 2U);
+        engine.post(med9::CmdStopMeasuring{});
+        REQUIRE(wait_until(engine, [](const med9::Snapshot& s) {
+            return s.activity == med9::Activity::Idle;
+        }));
+
+        // Rapid command burst immediately before Engine destruction exercises shutdown ordering cleanly.
+        for (int i = 0; i < 8; ++i) {
+            engine.post(med9::CmdIdentify{});
+        }
+    }
+    CHECK(probe->close_calls.load() >= 1U);
 }

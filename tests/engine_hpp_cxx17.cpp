@@ -7,7 +7,6 @@ static_assert(__cplusplus == 201703L, "engine_hpp_cxx17 must compile strictly as
 int main() {
     med9::EngineConfig cfg;
     cfg.data_dir = "data";
-    cfg.driver_dll_path = "nonexistent_cxx17_test_driver.dll";
 
     med9::Engine engine(cfg);
     const med9::Snapshot snap = engine.snapshot();
@@ -15,12 +14,16 @@ int main() {
         std::fprintf(stderr, "Expected Idle activity\n");
         return 1;
     }
+    if (snap.link.state != med9::CableState::Searching || !snap.link.auto_selected) {
+        std::fprintf(stderr, "Expected initial Searching/auto_selected link snapshot\n");
+        return 1;
+    }
     if (snap.gates.can_abort) {
         std::fprintf(stderr, "Expected can_abort == false while Idle\n");
         return 1;
     }
-    if (!snap.gates.can_write || !snap.gates.can_identify) {
-        std::fprintf(stderr, "Expected can_write and can_identify true while Idle/Unavailable\n");
+    if (!snap.gates.can_write || !snap.gates.can_identify || !snap.gates.can_change_cable) {
+        std::fprintf(stderr, "Expected can_write, can_identify, and can_change_cable true while Idle/Unavailable\n");
         return 1;
     }
 
@@ -35,8 +38,8 @@ int main() {
         }
     }
 
-    // Exercise every Command alternative under C++17 (against a non-existent DLL so no hardware is touched).
-    engine.post(med9::CmdSelectDriver{"nonexistent_cxx17_test_driver.dll"});
+    // Exercise every Command alternative under C++17 (with a nonexistent pinned cable so no hardware is opened).
+    engine.post(med9::CmdSelectCable{"nonexistent_cxx17_test_cable"});
     engine.post(med9::CmdIdentify{});
     engine.post(med9::CmdConnectSecurity{});
     engine.post(med9::CmdFlashCal{1U, "FLASH"});

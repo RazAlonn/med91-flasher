@@ -25,6 +25,8 @@ public:
     void keep_alive() override { inner_.keep_alive(); }
     void set_fast_poll(bool on) override { inner_.set_fast_poll(on); }
     VoltageReading read_voltage() override { return inner_.read_voltage(); }
+    void reset_channel() noexcept override { inner_.reset_channel(); }
+    [[nodiscard]] bool device_lost() const noexcept override { return inner_.device_lost(); }
     void close() noexcept override { inner_.close(); }
 
     std::vector<Bytes> sent;

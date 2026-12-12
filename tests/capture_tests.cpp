@@ -1,5 +1,7 @@
 #include "capture.hpp"
+#include "link/private/os_env.hpp"
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -7,6 +9,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#endif
 
 #include <doctest/doctest.h>
 
@@ -27,6 +30,7 @@ struct EnvGuard {
     std::string old_value;
 
     explicit EnvGuard(std::string var_name) : name(std::move(var_name)) {
+#ifdef _WIN32
         char* raw = nullptr;
         std::size_t len = 0;
         if (_dupenv_s(&raw, &len, name.c_str()) == 0 && raw != nullptr) {
@@ -34,18 +38,40 @@ struct EnvGuard {
             old_value = raw;
             std::free(raw);
         }
+#else
+        if (const char* raw = std::getenv(name.c_str()); raw != nullptr) {
+            had_old = true;
+            old_value = raw;
+        }
+#endif
     }
 
     ~EnvGuard() {
+#ifdef _WIN32
         if (had_old) {
             (void)_putenv_s(name.c_str(), old_value.c_str());
         } else {
             (void)_putenv_s(name.c_str(), "");
         }
+#else
+        if (had_old) {
+            (void)setenv(name.c_str(), old_value.c_str(), 1);
+        } else {
+            (void)unsetenv(name.c_str());
+        }
+#endif
     }
 
     void set(const std::string& val) const {
+#ifdef _WIN32
         (void)_putenv_s(name.c_str(), val.c_str());
+#else
+        if (val.empty()) {
+            (void)unsetenv(name.c_str());
+        } else {
+            (void)setenv(name.c_str(), val.c_str(), 1);
+        }
+#endif
     }
 };
 
@@ -99,6 +125,7 @@ TEST_CASE("capture_line appends timestamped lines to MED9_CAPTURE_PATH and switc
     std::filesystem::remove(p2, ec);
 }
 
+#ifdef _WIN32
 TEST_CASE("capture_line recovers after a broken pipe flush error without wedging") {
     EnvGuard guard("MED9_CAPTURE_PATH");
 
@@ -205,3 +232,41 @@ TEST_CASE("capture_line recovers after a broken pipe flush error without wedging
     CHECK(received1.find("] before_break\n") != std::string::npos);
     CHECK(received2.find("] after_recovery\n") != std::string::npos);
 }
+
+TEST_CASE("get_env retries when a Windows environment variable grows concurrently") {
+    const std::string var_name = "MED9_TEST_CONCURRENT_ENV_GROWTH";
+    EnvGuard guard(var_name);
+
+    const std::wstring wname(var_name.begin(), var_name.end());
+    const std::wstring wshort = L"short_val";
+    const std::wstring wlong(200U, L'L');
+    const std::string expected_short = "short_val";
+    const std::string expected_long(200U, 'L');
+    REQUIRE(SetEnvironmentVariableW(wname.c_str(), wshort.c_str()) != 0);
+
+    std::atomic<bool> stop{false};
+    std::thread writer([&]() {
+        bool use_long = false;
+        while (!stop.load(std::memory_order_relaxed)) {
+            const std::wstring& val = use_long ? wlong : wshort;
+            (void)SetEnvironmentVariableW(wname.c_str(), val.c_str());
+            use_long = !use_long;
+        }
+    });
+
+    int missing_count = 0;
+    for (int i = 0; i < 10000; ++i) {
+        const auto got = med9::link_private::get_env(var_name.c_str());
+        if (!got.has_value() || (*got != expected_short && *got != expected_long)) {
+            ++missing_count;
+            break;
+        }
+    }
+
+    stop.store(true, std::memory_order_relaxed);
+    writer.join();
+    (void)SetEnvironmentVariableW(wname.c_str(), nullptr);
+
+    CHECK(missing_count == 0);
+}
+#endif

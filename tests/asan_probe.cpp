@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-static_assert(sizeof(void*) == 4, "med91-flasher must be built as 32-bit x86");
+static_assert(sizeof(void*) == 8, "med91-flasher must be built as 64-bit");
 
 int main(int argc, char* argv[]) {
     bool trigger_oob = false;
@@ -23,10 +23,18 @@ int main(int argc, char* argv[]) {
     }
 
 #if defined(__SANITIZE_ADDRESS__)
-    std::puts("asan_probe: x86 32-bit AddressSanitizer active");
+    std::puts("asan_probe: 64-bit AddressSanitizer active");
+    return 0;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+    std::puts("asan_probe: 64-bit AddressSanitizer active");
     return 0;
 #else
-    std::puts("asan_probe: x86 32-bit (non-ASan build)");
+    std::puts("asan_probe: 64-bit (non-ASan build)");
+    return 0;
+#endif
+#else
+    std::puts("asan_probe: 64-bit (non-ASan build)");
     return 0;
 #endif
 }

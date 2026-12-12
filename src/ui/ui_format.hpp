@@ -22,9 +22,11 @@ struct StyledText {
     Tone tone = Tone::Neutral;
 };
 
-[[nodiscard]] std::string clean_driver_name(std::string_view raw_name);
+[[nodiscard]] StyledText format_cable_badge(const LinkSnapshot& link);
 
-[[nodiscard]] StyledText format_driver_presence(const Snapshot& snap);
+[[nodiscard]] StyledText format_cable_guidance(const LinkSnapshot& link);
+
+[[nodiscard]] bool should_show_cable_picker(const LinkSnapshot& link) noexcept;
 
 [[nodiscard]] StyledText format_voltage(const VoltageSnapshot& voltage);
 

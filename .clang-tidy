@@ -12,6 +12,5 @@ WarningsAsErrors: '*'
 HeaderFilterRegex: '(^|[\\/])(src|tests)[\\/]'
 FormatStyle: none
 ExtraArgs:
-  - '--target=i686-pc-windows-msvc'
   - '-Wno-unused-command-line-argument'
 ...

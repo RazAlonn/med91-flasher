@@ -1,12 +1,5 @@
 #include "capture.hpp"
-
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "private/os_env.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -28,22 +21,25 @@ struct CaptureSink {
     std::uint64_t bytes = 0;
 };
 
+std::filesystem::path path_from_utf8(std::string_view utf8) {
+    std::u8string u8;
+    u8.reserve(utf8.size());
+    for (const char ch : utf8) {
+        u8.push_back(static_cast<char8_t>(static_cast<unsigned char>(ch)));
+    }
+    return std::filesystem::path{u8};
+}
+
 std::filesystem::path resolve_capture_path() {
-    const DWORD needed = GetEnvironmentVariableW(L"MED9_CAPTURE_PATH", nullptr, 0);
-    if (needed > 1U) {
-        std::wstring buf(static_cast<std::size_t>(needed), L'\0');
-        const DWORD written = GetEnvironmentVariableW(L"MED9_CAPTURE_PATH", buf.data(), needed);
-        if (written > 0U && written < needed) {
-            buf.resize(static_cast<std::size_t>(written));
-            return std::filesystem::path{buf};
-        }
+    if (const auto env_path = link_private::get_env("MED9_CAPTURE_PATH"); env_path.has_value()) {
+        return path_from_utf8(*env_path);
     }
     std::error_code ec;
     const auto temp_dir = std::filesystem::temp_directory_path(ec);
     if (!ec && !temp_dir.empty()) {
-        return temp_dir / L"med9_first_contact.log";
+        return temp_dir / "med9_first_contact.log";
     }
-    return std::filesystem::path{L"med9_first_contact.log"};
+    return std::filesystem::path{"med9_first_contact.log"};
 }
 
 } // namespace

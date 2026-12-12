@@ -1,11 +1,16 @@
-#include "openport_tp20.hpp"
+#include "flasher.hpp"
+#include "link.hpp"
+#include "link/private/can_port.hpp"
 #include "link/private/openport_test_hooks.hpp"
+
+#include "fake_openport_device.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <deque>
@@ -15,6 +20,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -46,6 +52,7 @@ struct EnvGuard {
     std::string old_value;
 
     explicit EnvGuard(std::string var_name) : name(std::move(var_name)) {
+#ifdef _WIN32
         char* raw = nullptr;
         std::size_t len = 0;
         if (_dupenv_s(&raw, &len, name.c_str()) == 0 && raw != nullptr) {
@@ -53,18 +60,40 @@ struct EnvGuard {
             old_value = raw;
             std::free(raw);
         }
+#else
+        if (const char* raw = std::getenv(name.c_str()); raw != nullptr) {
+            had_old = true;
+            old_value = raw;
+        }
+#endif
     }
 
     ~EnvGuard() {
+#ifdef _WIN32
         if (had_old) {
             (void)_putenv_s(name.c_str(), old_value.c_str());
         } else {
             (void)_putenv_s(name.c_str(), "");
         }
+#else
+        if (had_old) {
+            (void)setenv(name.c_str(), old_value.c_str(), 1);
+        } else {
+            (void)unsetenv(name.c_str());
+        }
+#endif
     }
 
     void set(const std::string& val) const {
+#ifdef _WIN32
         (void)_putenv_s(name.c_str(), val.c_str());
+#else
+        if (val.empty()) {
+            (void)unsetenv(name.c_str());
+        } else {
+            (void)setenv(name.c_str(), val.c_str(), 1);
+        }
+#endif
     }
 };
 
@@ -90,7 +119,7 @@ struct MockState {
     std::optional<std::uint8_t> pending_ack;
     std::uint32_t ack_id = 0x300U;
     bool auto_ack = true;
-    med9::Result<std::uint32_t> vbatt = med9::Error::link("mock: no vbatt");
+    med9::Result<std::optional<std::uint32_t>> vbatt = med9::Error::link("mock: no vbatt");
     bool fail_writes = false;
     bool dead = false;
     bool support_periodic = false;
@@ -104,12 +133,15 @@ struct MockState {
     bool ignore_stale_drain = true;
     bool drain_done = false;
     std::function<std::optional<med9::Error>(std::uint32_t, std::span<const std::uint8_t>)> write_error_hook;
+    std::function<std::optional<med9::Error>(std::uint32_t)> read_error_hook;
+    std::function<std::optional<med9::Error>(std::uint32_t)> raw_read_error_hook;
+    std::uint32_t raw_read_calls = 0U;
     std::function<void(std::uint32_t)> on_read_hook;
 };
 
-class MockJ2534Port final : public lp::J2534Port {
+class MockCanPort final : public lp::CanPort {
 public:
-    explicit MockJ2534Port(std::shared_ptr<MockState> state) : st_(std::move(state)) {}
+    explicit MockCanPort(std::shared_ptr<MockState> state) : st_(std::move(state)) {}
 
     med9::Done write_can(
         std::uint32_t can_id,
@@ -147,6 +179,11 @@ public:
         if (st_->on_read_hook) {
             st_->on_read_hook(timeout_ms);
         }
+        if (st_->read_error_hook) {
+            if (auto err = st_->read_error_hook(timeout_ms); err.has_value()) {
+                return std::move(*err);
+            }
+        }
         if (st_->pending_ack.has_value()) {
             const std::uint8_t seq = *st_->pending_ack;
             st_->pending_ack.reset();
@@ -175,8 +212,14 @@ public:
     }
 
     med9::Result<std::optional<lp::RawCanFrame>> read_raw(std::uint32_t timeout_ms) override {
+        ++st_->raw_read_calls;
         if (st_->dead) {
             return med9::Error::device_open("mock: device gone");
+        }
+        if (st_->raw_read_error_hook) {
+            if (auto err = st_->raw_read_error_hook(timeout_ms); err.has_value()) {
+                return std::move(*err);
+            }
         }
         if (!st_->raw_reads.empty()) {
             lp::RawCanFrame next = std::move(st_->raw_reads.front());
@@ -189,7 +232,7 @@ public:
         return std::optional<lp::RawCanFrame>{std::nullopt};
     }
 
-    med9::Result<std::uint32_t> read_vbatt() override {
+    med9::Result<std::optional<std::uint32_t>> read_vbatt() override {
         if (st_->dead) {
             return med9::Error::device_open("mock: device gone");
         }
@@ -235,9 +278,11 @@ struct Rig {
     EnvGuard capture_guard{"MED9_CAPTURE_PATH"};
     VirtualTestClock clock;
     std::shared_ptr<MockState> st = std::make_shared<MockState>();
-    std::unique_ptr<med9::OpenPortTp20> tp;
+    std::unique_ptr<med9::Link> tp;
 
-    explicit Rig(std::vector<lp::CanFrame> reads = {}, med9::Result<std::uint32_t> vbatt = med9::Error::link("mock: no vbatt"))
+    explicit Rig(
+        std::vector<lp::CanFrame> reads = {},
+        med9::Result<std::optional<std::uint32_t>> vbatt = med9::Error::link("mock: no vbatt"))
         : st(std::make_shared<MockState>()) {
         // Redirect capture output during tests so the user's default temp capture file stays untouched.
         const auto sink = std::filesystem::temp_directory_path() / "med9_nonexistent_tp20_test_dir" / "cap.log";
@@ -245,7 +290,7 @@ struct Rig {
         st->reads = std::deque<lp::CanFrame>(reads.begin(), reads.end());
         st->vbatt = std::move(vbatt);
         st->clock = &clock;
-        tp = lp::OpenPortTestAccess::create_with_port(0x01U, std::make_unique<MockJ2534Port>(st), &clock);
+        tp = lp::OpenPortTestAccess::create_with_port(0x01U, std::make_unique<MockCanPort>(st), &clock);
     }
 };
 
@@ -586,7 +631,7 @@ TEST_CASE("OpenPortTp20 re-sent last RX frame is re-ACKed with same sequence and
 }
 
 TEST_CASE("OpenPortTp20 never transmits before channel lock and forgets channel on close") {
-    Rig r(make_d0_a1(), 12000U);
+    Rig r(make_d0_a1(), std::optional<std::uint32_t>{12000U});
     CHECK(r.tp->read_voltage() == med9::VoltageReading::from_millivolts(12000U));
     const std::array<std::uint8_t, 2> meas = {0x21U, 0x01U};
     CHECK(r.tp->send(meas).empty());
@@ -596,7 +641,7 @@ TEST_CASE("OpenPortTp20 never transmits before channel lock and forgets channel 
 
     REQUIRE(r.tp->channel_setup().ok());
     r.tp->close();
-    lp::OpenPortTestAccess::inject_port(*r.tp, std::make_unique<MockJ2534Port>(r.st));
+    lp::OpenPortTestAccess::inject_port(*r.tp, std::make_unique<MockCanPort>(r.st));
     CHECK(r.tp->read_voltage() == med9::VoltageReading::from_millivolts(12000U));
     CHECK(r.tp->send(meas).empty());
     r.tp->close();
@@ -626,7 +671,7 @@ TEST_CASE("OpenPortTp20 dead device ends send, recv, setup immediately and drops
         CHECK(!lp::OpenPortTestAccess::has_port(*r.tp));
     }
     {
-        Rig r({}, 12000U);
+        Rig r({}, std::optional<std::uint32_t>{12000U});
         r.st->dead = true;
         const auto v = r.tp->read_voltage();
         CHECK(v.kind == med9::VoltageKind::ReadFailed);
@@ -634,21 +679,26 @@ TEST_CASE("OpenPortTp20 dead device ends send, recv, setup immediately and drops
     }
 }
 
-TEST_CASE("OpenPortTp20 read_voltage maps millivolts, zero, ordinary ReadFailed, and missing-DLL Unavailable") {
+TEST_CASE("OpenPortTp20 read_voltage maps millivolts, zero, nullopt Unavailable, ordinary ReadFailed, and absent-cable Unavailable") {
     {
-        Rig r({}, 12345U);
+        Rig r({}, std::optional<std::uint32_t>{12345U});
         CHECK(r.tp->read_voltage() == med9::VoltageReading::from_millivolts(12345U));
-        r.st->vbatt = 0U;
+        r.st->vbatt = std::optional<std::uint32_t>{0U};
         CHECK(r.tp->read_voltage() == med9::VoltageReading::from_millivolts(0U));
+        r.st->vbatt = std::optional<std::uint32_t>{std::nullopt};
+        CHECK(r.tp->read_voltage().kind == med9::VoltageKind::Unavailable);
         r.st->vbatt = med9::Error::link("mock: transient ioctl error");
         const auto failed = r.tp->read_voltage();
         CHECK(failed.kind == med9::VoltageKind::ReadFailed);
-        // Ordinary read failure keeps the open handle (does not reload the DLL every 1.5s tick).
+        // Ordinary read failure keeps the open handle.
         CHECK(lp::OpenPortTestAccess::has_port(*r.tp));
     }
     {
-        med9::OpenPortTp20 missing_dll(R"(C:\does\not\exist\op20pt32.dll)");
-        const auto v = missing_dll.read_voltage();
+        lp::LinkHost empty_host;
+        empty_host.probe = []() { return lp::HostProbe{}; };
+        empty_host.open = [](std::string_view) { return lp::HostOpenResult{}; };
+        auto absent = lp::OpenPortTestAccess::create_with_host(0x01U, std::move(empty_host));
+        const auto v = absent->read_voltage();
         CHECK(v.kind == med9::VoltageKind::Unavailable);
     }
 }
@@ -986,4 +1036,646 @@ TEST_CASE("OpenPortTp20 channel_setup rejects invalid 0xD0 CAN IDs and failed re
         REQUIRE(!res.ok());
         CHECK(res.error().kind == med9::ErrorKind::Link);
     }
+}
+
+
+namespace {
+
+struct FakeHardwareHost {
+    lp::HostProbe next_probe;
+    std::shared_ptr<MockState> cable_a = std::make_shared<MockState>();
+    std::shared_ptr<MockState> cable_b = std::make_shared<MockState>();
+    std::uint32_t probe_calls = 0U;
+    std::vector<std::string> opened_ids;
+    std::optional<med9::LinkHealth> force_open_error_health;
+    std::string force_open_error_guidance;
+
+    FakeHardwareHost() {
+        cable_a->vbatt = std::optional<std::uint32_t>{12400U};
+        cable_b->vbatt = std::optional<std::uint32_t>{12900U};
+    }
+
+    lp::LinkHost make_host() {
+        lp::LinkHost h;
+        h.probe = [this]() -> lp::HostProbe {
+            ++probe_calls;
+            return next_probe;
+        };
+        h.open = [this](std::string_view id) -> lp::HostOpenResult {
+            opened_ids.emplace_back(id);
+            lp::HostOpenResult res;
+            if (force_open_error_health.has_value()) {
+                res.health = *force_open_error_health;
+                res.guidance = force_open_error_guidance;
+                res.error = med9::Error::device_open("mock open error: " + force_open_error_guidance);
+                return res;
+            }
+            for (const auto& c : next_probe.choices) {
+                if ((id.empty() && c.ready) || (c.id == id && c.ready)) {
+                    res.label = c.label;
+                    res.health = med9::LinkHealth::Connected;
+                    res.port = std::make_unique<MockCanPort>(c.id == "cable-b" ? cable_b : cable_a);
+                    return res;
+                }
+            }
+            res.health = next_probe.health;
+            res.guidance = next_probe.guidance;
+            res.error = med9::Error::device_open("mock: cable not present");
+            return res;
+        };
+        return h;
+    }
+};
+
+} // namespace
+
+TEST_CASE("echo_ring_take matches exact and DLC-8 zero-padded echoes and rejects non-zero tails") {
+    std::deque<lp::CanFrame> ring;
+    ring.push_back(lp::CanFrame{0x740U, {0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU}});
+
+    const std::array<std::uint8_t, 8> padded_echo = {
+        0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU, 0x00U, 0x00U};
+    const std::array<std::uint8_t, 8> non_zero_tail = {
+        0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU, 0x00U, 0x01U};
+
+    CHECK(!lp::echo_ring_take(ring, 0x300U, padded_echo));
+    CHECK(!lp::echo_ring_take(ring, 0x740U, non_zero_tail));
+    CHECK(ring.size() == 1U);
+
+    CHECK(lp::echo_ring_take(ring, 0x740U, padded_echo));
+    CHECK(ring.empty());
+    CHECK(!lp::echo_ring_take(ring, 0x740U, padded_echo));
+}
+
+TEST_CASE("Link hot-plug poll transitions Searching -> Connected -> clean single-tick unplug with no ReadFailed flicker") {
+    EnvGuard capture_guard{"MED9_CAPTURE_PATH"};
+    capture_guard.set(
+        (std::filesystem::temp_directory_path() / "med9_nonexistent_tp20_test_dir" / "cap.log").string());
+
+    FakeHardwareHost hw;
+    VirtualTestClock clock;
+    auto link = lp::OpenPortTestAccess::create_with_host(0x01U, hw.make_host(), &clock);
+
+    // 1. No cable attached -> Searching + Unavailable.
+    hw.next_probe.health = med9::LinkHealth::Searching;
+    hw.next_probe.guidance = "Connect an OpenPort 2.0 cable over USB.";
+    const auto s0 = link->poll();
+    CHECK(s0.health == med9::LinkHealth::Searching);
+    CHECK(s0.voltage.kind == med9::VoltageKind::Unavailable);
+    CHECK(!lp::OpenPortTestAccess::has_port(*link));
+
+    // 2. Plug cable A in -> Connected + 12.4 V in one tick.
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+    };
+    const auto s1 = link->poll();
+    CHECK(s1.health == med9::LinkHealth::Connected);
+    CHECK(s1.active_id == "cable-a");
+    CHECK(s1.active_label == "OpenPort 2.0 (COM4)");
+    CHECK(s1.voltage == med9::VoltageReading::from_millivolts(12400U));
+    CHECK(lp::OpenPortTestAccess::has_port(*link));
+
+    // 3. Unplug cable A while idle -> single-tick clean Searching + Unavailable (never ReadFailed).
+    hw.next_probe.choices.clear();
+    const auto s2 = link->poll();
+    CHECK(s2.health == med9::LinkHealth::Searching);
+    CHECK(s2.voltage.kind == med9::VoltageKind::Unavailable);
+    CHECK(!lp::OpenPortTestAccess::has_port(*link));
+
+    // 4. Replug cable A, then disconnect mid-read_vbatt -> still clean single-tick Searching + Unavailable.
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+    };
+    CHECK(link->poll().health == med9::LinkHealth::Connected);
+    hw.cable_a->dead = true;
+    const auto s3 = link->poll();
+    CHECK(s3.health == med9::LinkHealth::Searching);
+    CHECK(s3.voltage.kind == med9::VoltageKind::Unavailable);
+    CHECK(!lp::OpenPortTestAccess::has_port(*link));
+}
+
+TEST_CASE("Link surfaces DriverBlocked (Code 39), PermissionDenied, Busy, and pins user-selected cable") {
+    EnvGuard capture_guard{"MED9_CAPTURE_PATH"};
+    capture_guard.set(
+        (std::filesystem::temp_directory_path() / "med9_nonexistent_tp20_test_dir" / "cap.log").string());
+
+    FakeHardwareHost hw;
+    VirtualTestClock clock;
+    auto link = lp::OpenPortTestAccess::create_with_host(0x01U, hw.make_host(), &clock);
+
+    // 1. Windows 11 Code 39 DriverBlocked.
+    hw.next_probe.health = med9::LinkHealth::DriverBlocked;
+    hw.next_probe.guidance = "Uninstall legacy openport.sys or install openport-winusb.";
+    hw.next_probe.choices = {
+        med9::CableChoice{
+            "blocked-1", "OpenPort 2.0", false, med9::LinkHealth::DriverBlocked, hw.next_probe.guidance},
+    };
+    const auto blk = link->poll();
+    CHECK(blk.health == med9::LinkHealth::DriverBlocked);
+    CHECK(blk.guidance.find("openport-winusb") != std::string::npos);
+    const auto blk_setup = link->channel_setup();
+    REQUIRE(!blk_setup.ok());
+    CHECK(blk_setup.error().kind == med9::ErrorKind::DeviceOpen);
+    CHECK(blk_setup.error().message.find("openport-winusb") != std::string::npos);
+
+    // 2. Linux EACCES PermissionDenied.
+    hw.next_probe.health = med9::LinkHealth::PermissionDenied;
+    hw.next_probe.guidance = "Add your user to dialout.";
+    hw.next_probe.choices = {
+        med9::CableChoice{
+            "linux-1", "OpenPort 2.0 (ttyACM0)", false, med9::LinkHealth::PermissionDenied, hw.next_probe.guidance},
+    };
+    const auto perm = link->poll();
+    CHECK(perm.health == med9::LinkHealth::PermissionDenied);
+    CHECK(perm.guidance.find("dialout") != std::string::npos);
+
+    // 3. Busy when another app holds the cable open.
+    hw.next_probe.health = med9::LinkHealth::Searching;
+    hw.next_probe.guidance.clear();
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+        med9::CableChoice{"cable-b", "OpenPort 2.0 (COM5)", true, med9::LinkHealth::Searching, {}},
+    };
+    hw.force_open_error_health = med9::LinkHealth::Busy;
+    hw.force_open_error_guidance = "Port is open in another program.";
+    const auto busy = link->poll();
+    CHECK(busy.health == med9::LinkHealth::Busy);
+    CHECK(busy.guidance.find("another program") != std::string::npos);
+    hw.force_open_error_health.reset();
+
+    // 4. Pin Cable B explicitly, then unplug Cable B while Cable A remains present -> never hops to Cable A.
+    link->select_cable("cable-b");
+    const auto pinned = link->poll();
+    CHECK(pinned.health == med9::LinkHealth::Connected);
+    CHECK(pinned.active_id == "cable-b");
+    CHECK(!pinned.auto_selected);
+    CHECK(pinned.voltage == med9::VoltageReading::from_millivolts(12900U));
+
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+    };
+    const auto pinned_gone = link->poll();
+    CHECK(pinned_gone.health == med9::LinkHealth::Searching);
+    CHECK(!pinned_gone.auto_selected);
+    CHECK(!lp::OpenPortTestAccess::has_port(*link));
+
+    // Replugging Cable B reconnects to Cable B.
+    hw.next_probe.choices.push_back(
+        med9::CableChoice{"cable-b", "OpenPort 2.0 (COM5)", true, med9::LinkHealth::Searching, {}});
+    const auto pinned_back = link->poll();
+    CHECK(pinned_back.health == med9::LinkHealth::Connected);
+    CHECK(pinned_back.active_id == "cable-b");
+
+    // 5. Session-pinning invariant: once port is open, channel_setup() never calls host.probe().
+    const std::uint32_t probes_before = hw.probe_calls;
+    hw.cable_b->clock = &clock;
+    for (const auto& f : make_d0_a1()) {
+        hw.cable_b->reads.push_back(f);
+    }
+    const auto ch = link->channel_setup();
+    REQUIRE(ch.ok());
+    CHECK(hw.probe_calls == probes_before);
+}
+
+TEST_CASE("Real OpenPort 2.0 host probe executes safely offline") {
+    const auto host = lp::make_openport_host();
+    REQUIRE(static_cast<bool>(host.probe));
+    REQUIRE(static_cast<bool>(host.open));
+    const auto probed = host.probe();
+    CHECK((probed.health == med9::LinkHealth::Searching ||
+           probed.health == med9::LinkHealth::DriverBlocked ||
+           probed.health == med9::LinkHealth::PermissionDenied ||
+           probed.health == med9::LinkHealth::Busy));
+}
+
+TEST_CASE("Med9Flasher reconnect(Initial) resets TP2.0 channel without closing pinned Link port") {
+    EnvGuard capture_guard{"MED9_CAPTURE_PATH"};
+    capture_guard.set(
+        (std::filesystem::temp_directory_path() / "med9_nonexistent_tp20_test_dir" / "cap.log").string());
+
+    FakeHardwareHost hw;
+    VirtualTestClock clock;
+    hw.cable_a->clock = &clock;
+    hw.cable_b->clock = &clock;
+
+    auto link = lp::OpenPortTestAccess::create_with_host(0x01U, hw.make_host(), &clock);
+
+    // Auto-select opens cable-a.
+    hw.next_probe.health = med9::LinkHealth::Searching;
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+    };
+    const auto s1 = link->poll();
+    REQUIRE(s1.health == med9::LinkHealth::Connected);
+    REQUIRE(s1.active_id == "cable-a");
+    CHECK(s1.preferred_id.empty());
+
+    // Another cable appears ahead of cable-a while idle; cable-a must stay pinned.
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-b", "OpenPort 2.0 (WinUSB)", true, med9::LinkHealth::Searching, {}},
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+    };
+    const auto s2 = link->poll();
+    REQUIRE(s2.active_id == "cable-a");
+
+    // Pre-lock an old channel on cable-a so reset_channel() also exercises 0xA8 teardown.
+    lp::OpenPortTestAccess::set_locked_channel(*link, 0x300U, 0x740U);
+    hw.cable_a->write_error_hook = [&](std::uint32_t can_id, std::span<const std::uint8_t> data)
+        -> std::optional<med9::Error> {
+        if (can_id == kBroadcastId && data.size() >= 2U && data[1] == kOpSetup) {
+            for (const auto& f : make_d0_a1()) {
+                hw.cable_a->reads.push_back(f);
+            }
+        }
+        return std::nullopt;
+    };
+
+    const std::uint32_t probes_before = hw.probe_calls;
+    const std::size_t opens_before = hw.opened_ids.size();
+
+    med9::flash::Med9Flasher flasher(*link, clock);
+    const auto rec = flasher.reconnect(med9::flash::ReconnectReason::Initial);
+    REQUIRE(rec.ok());
+
+    CHECK(hw.probe_calls == probes_before);
+    CHECK(hw.opened_ids.size() == opens_before);
+    CHECK(hw.cable_b->writes.empty());
+    CHECK(std::find(hw.cable_a->events.begin(), hw.cable_a->events.end(), "close") == hw.cable_a->events.end());
+    const bool sent_a8 = std::any_of(
+        hw.cable_a->writes.begin(), hw.cable_a->writes.end(), [](const lp::CanFrame& f) {
+            return f.can_id == 0x740U && f.data == med9::Bytes{kOpDisconnect};
+        });
+    CHECK(sent_a8);
+}
+
+TEST_CASE("Tp20Channel marks channel disconnected on dropped TX/RX failures to stop stalls and concatenation") {
+    {
+        // Multi-block TX failure on block 2 must disconnect the channel so subsequent recv() does not
+        // stall 5s and subsequent send() does not transmit a second message at mid-message tx_seq.
+        bool failed_block2 = false;
+        Rig r;
+        lp::OpenPortTestAccess::set_locked_channel(*r.tp, 0x300U, 0x740U, 0x0FU);
+        r.st->write_error_hook = [&](std::uint32_t can_id, std::span<const std::uint8_t> data)
+            -> std::optional<med9::Error> {
+            if (!failed_block2 && can_id == 0x740U && !data.empty() && (data[0] & 0x0FU) == 15U) {
+                failed_block2 = true;
+                return med9::Error::link("mock: transient block 2 TX failure");
+            }
+            return std::nullopt;
+        };
+
+        const med9::Bytes msg1(115U, 0xABU); // 17 frames: block 1 (0..14) ACKed, block 2 (15) fails.
+        CHECK(r.tp->send(msg1).empty());
+        REQUIRE(failed_block2);
+
+        const std::size_t writes_after_drop = r.st->writes.size();
+        const double t0 = r.clock.now_sec();
+        CHECK(r.tp->recv().empty());
+        CHECK(r.clock.now_sec() - t0 < 0.01);
+
+        const std::array<std::uint8_t, 1> msg2 = {0x3EU};
+        CHECK(r.tp->send(msg2).empty());
+        CHECK(r.st->writes.size() == writes_after_drop);
+    }
+    {
+        // Read error inside recv() disconnects the channel immediately.
+        bool failed_once = false;
+        Rig r;
+        lp::OpenPortTestAccess::set_locked_channel(*r.tp, 0x300U, 0x740U);
+        r.st->read_error_hook = [&](std::uint32_t) -> std::optional<med9::Error> {
+            if (!failed_once) {
+                failed_once = true;
+                return med9::Error::link("mock: transient RX error");
+            }
+            return std::nullopt;
+        };
+        CHECK(r.tp->recv().empty());
+
+        const double t0 = r.clock.now_sec();
+        const std::array<std::uint8_t, 1> req = {0x3EU};
+        CHECK(r.tp->send(req).empty());
+        CHECK(r.tp->recv().empty());
+        CHECK(r.st->writes.empty());
+        CHECK(r.clock.now_sec() - t0 < 0.01);
+    }
+}
+
+TEST_CASE("Mid-operation DeviceOpen closes dead Link handle and fails Med9Flasher fast without spinning") {
+    {
+        // Cable unplugged during poll_routine() fails immediately with DeviceOpen and closes port.
+        Rig r;
+        lp::OpenPortTestAccess::set_locked_channel(*r.tp, 0x300U, 0x740U);
+        r.st->dead = true;
+        r.st->write_error_hook = [](std::uint32_t, std::span<const std::uint8_t>) {
+            return med9::Error::device_open("OpenPort 2.0 disconnected");
+        };
+
+        med9::flash::Med9Flasher flasher(*r.tp, r.clock);
+        const double t0 = r.clock.now_sec();
+        const auto res = flasher.poll_routine(0xC4U, "erase", 60.0);
+        const double elapsed = r.clock.now_sec() - t0;
+
+        REQUIRE(!res.ok());
+        CHECK(res.error().kind == med9::ErrorKind::DeviceOpen);
+        CHECK(elapsed < 0.1);
+        CHECK(r.st->writes.size() == 1U);
+        CHECK(!lp::OpenPortTestAccess::has_port(*r.tp));
+        CHECK(r.tp->device_lost());
+    }
+    {
+        // Cable unplugged during read_ecu_ident() breaks immediately instead of spinning 40s across 5 LIDs.
+        Rig r;
+        lp::OpenPortTestAccess::set_locked_channel(*r.tp, 0x300U, 0x740U);
+        r.st->dead = true;
+        r.st->write_error_hook = [](std::uint32_t, std::span<const std::uint8_t>) {
+            return med9::Error::device_open("OpenPort 2.0 disconnected");
+        };
+
+        med9::flash::Med9Flasher flasher(*r.tp, r.clock);
+        const double t0 = r.clock.now_sec();
+        const med9::Bytes ident = flasher.read_ecu_ident();
+        const double elapsed = r.clock.now_sec() - t0;
+
+        CHECK(ident.empty());
+        CHECK(elapsed < 0.1);
+        CHECK(r.st->writes.size() == 1U);
+        CHECK(!lp::OpenPortTestAccess::has_port(*r.tp));
+        CHECK(r.tp->device_lost());
+    }
+    {
+        // Cable unplugged during recv() closes the dead handle and sets device_lost().
+        Rig r;
+        lp::OpenPortTestAccess::set_locked_channel(*r.tp, 0x300U, 0x740U);
+        r.st->dead = true;
+
+        CHECK(r.tp->recv().empty());
+        CHECK(!lp::OpenPortTestAccess::has_port(*r.tp));
+        CHECK(r.tp->device_lost());
+    }
+}
+
+TEST_CASE("Tp20Channel::setup keeps pinned CanPort open on transient ErrorKind::Link from read_setup_reply") {
+    EnvGuard capture_guard{"MED9_CAPTURE_PATH"};
+    capture_guard.set(
+        (std::filesystem::temp_directory_path() / "med9_nonexistent_tp20_test_dir" / "cap.log").string());
+
+    FakeHardwareHost hw;
+    VirtualTestClock clock;
+    bool injected_transient = false;
+    hw.cable_a->clock = &clock;
+    hw.cable_b->clock = &clock;
+
+    auto link = lp::OpenPortTestAccess::create_with_host(0x01U, hw.make_host(), &clock);
+    hw.next_probe.health = med9::LinkHealth::Searching;
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+    };
+    REQUIRE(link->poll().active_id == "cable-a");
+
+    // Second cable appears ahead of cable-a before an AfterErase reconnect.
+    hw.next_probe.choices = {
+        med9::CableChoice{"cable-b", "OpenPort 2.0 (WinUSB)", true, med9::LinkHealth::Searching, {}},
+        med9::CableChoice{"cable-a", "OpenPort 2.0 (COM4)", true, med9::LinkHealth::Searching, {}},
+    };
+
+    hw.cable_a->write_error_hook = [&](std::uint32_t can_id, std::span<const std::uint8_t> data)
+        -> std::optional<med9::Error> {
+        if (injected_transient && can_id == kBroadcastId && data.size() >= 2U && data[1] == kOpSetup) {
+            for (const auto& f : make_d0_a1()) {
+                hw.cable_a->reads.push_back(f);
+            }
+        }
+        return std::nullopt;
+    };
+    hw.cable_a->read_error_hook = [&](std::uint32_t) -> std::optional<med9::Error> {
+        if (!injected_transient) {
+            injected_transient = true;
+            return med9::Error::link("mock: transient CAN framing error");
+        }
+        return std::nullopt;
+    };
+
+    const std::uint32_t probes_before = hw.probe_calls;
+    med9::flash::Med9Flasher flasher(*link, clock);
+    const auto rec = flasher.reconnect(med9::flash::ReconnectReason::AfterErase);
+    REQUIRE(rec.ok());
+    CHECK(injected_transient);
+    CHECK(hw.probe_calls == probes_before);
+    CHECK(hw.cable_b->writes.empty());
+    CHECK(lp::OpenPortTestAccess::has_port(*link));
+}
+
+TEST_CASE("Tp20Channel::wait_ack_outcome re-ACKs retransmitted last_rx_frame across consecutive send() calls") {
+    const med9::Bytes r1_frame = {hdr(kDataLastAck, 0U), 0x00U, 0x01U, 0x76U};
+    const med9::Bytes r2_frame = {hdr(kDataLastAck, 1U), 0x00U, 0x01U, 0x76U};
+    bool drop_first_b1 = true;
+    bool ecu_waiting_r1_ack = false;
+    bool ecu_saw_req2 = false;
+
+    Rig r;
+    r.st->auto_ack = false;
+    lp::OpenPortTestAccess::set_locked_channel(*r.tp, 0x300U, 0x740U, 0x0FU);
+
+    r.st->write_error_hook = [&](std::uint32_t can_id, std::span<const std::uint8_t> data)
+        -> std::optional<med9::Error> {
+        if (can_id != 0x740U || data.empty()) {
+            return std::nullopt;
+        }
+        const std::uint8_t h = data[0];
+        if (h == hdr(kDataLastAck, 0U)) {
+            r.st->reads.push_back(lp::CanFrame{0x300U, {0xB1U}});
+            r.st->reads.push_back(lp::CanFrame{0x300U, r1_frame});
+            ecu_waiting_r1_ack = true;
+        } else if (h == 0xB1U) {
+            if (drop_first_b1) {
+                drop_first_b1 = false;
+            } else {
+                ecu_waiting_r1_ack = false;
+                if (ecu_saw_req2) {
+                    r.st->reads.push_back(lp::CanFrame{0x300U, {0xB2U}});
+                    r.st->reads.push_back(lp::CanFrame{0x300U, r2_frame});
+                }
+            }
+        } else if (h == hdr(kDataLastAck, 1U)) {
+            if (ecu_waiting_r1_ack) {
+                ecu_saw_req2 = true;
+                r.st->reads.push_back(lp::CanFrame{0x300U, r1_frame});
+            } else {
+                r.st->reads.push_back(lp::CanFrame{0x300U, {0xB2U}});
+                r.st->reads.push_back(lp::CanFrame{0x300U, r2_frame});
+            }
+        }
+        return std::nullopt;
+    };
+
+    const std::array<std::uint8_t, 2> req1 = {0x36U, 0x01U};
+    const std::array<std::uint8_t, 2> req2 = {0x36U, 0x02U};
+    CHECK(r.tp->send(req1) == med9::Bytes{0x76U});
+    CHECK(r.tp->send(req2) == med9::Bytes{0x76U});
+
+    const auto b1_count = std::count_if(
+        r.st->writes.begin(), r.st->writes.end(), [](const lp::CanFrame& f) {
+            return f.can_id == 0x740U && f.data == med9::Bytes{0xB1U};
+        });
+    CHECK(b1_count == 2);
+}
+
+TEST_CASE("Tp20Channel::failure_listen propagates DeviceOpen and suppresses DLC-8 padded 0xA0 echoes") {
+    EnvGuard no_per("MED9_OPENPORT_NO_PERIODIC");
+    no_per.set("1");
+
+    {
+        // Unplug during passive failure_listen returns DeviceOpen and closes the dead handle.
+        Rig r({lp::CanFrame{0x201U, {0x01U, kOpSetupOk, 0x00U, 0x13U, 0x40U, 0x07U, 0x01U}}});
+        r.st->raw_read_error_hook = [](std::uint32_t) -> std::optional<med9::Error> {
+            return med9::Error::device_open("OpenPort 2.0 cable unplugged during passive listen");
+        };
+        const auto res = r.tp->channel_setup();
+        REQUIRE(!res.ok());
+        CHECK(r.st->raw_read_calls == 1U);
+        CHECK(res.error().kind == med9::ErrorKind::DeviceOpen);
+        CHECK(!lp::OpenPortTestAccess::has_port(*r.tp));
+    }
+    {
+        // DLC-8 zero-padded 0xA0 echo (without is_tx_echo flag) is filtered as a TX echo.
+        Rig r({lp::CanFrame{0x201U, {0x01U, kOpSetupOk, 0x00U, 0x13U, 0x40U, 0x07U, 0x01U}}});
+        r.st->raw_reads.push_back(lp::RawCanFrame{
+            0x740U,
+            {0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU, 0x00U, 0x00U},
+            false});
+        const auto res = r.tp->channel_setup();
+        REQUIRE(!res.ok());
+        CHECK(res.error().kind == med9::ErrorKind::Link);
+        CHECK(res.error().message.find("NONE non-echo") != std::string::npos);
+        CHECK(res.error().message.find("TX echoes=1") != std::string::npos);
+    }
+}
+
+TEST_CASE("Link::poll respects preferred_id on mid-read_vbatt cable drop and exposes preferred_id") {
+    EnvGuard capture_guard{"MED9_CAPTURE_PATH"};
+    capture_guard.set(
+        (std::filesystem::temp_directory_path() / "med9_nonexistent_tp20_test_dir" / "cap.log").string());
+
+    VirtualTestClock clock;
+    auto cable_b_state = std::make_shared<MockState>();
+    cable_b_state->vbatt = std::optional<std::uint32_t>{12900U};
+    int probe_step = 0;
+
+    lp::LinkHost host;
+    host.probe = [&]() -> lp::HostProbe {
+        ++probe_step;
+        lp::HostProbe p;
+        p.choices.push_back(med9::CableChoice{
+            "cable-a",
+            "OpenPort 2.0 (Blocked)",
+            false,
+            med9::LinkHealth::DriverBlocked,
+            "Uninstall legacy openport.sys"});
+        if (probe_step <= 2) {
+            p.choices.push_back(med9::CableChoice{
+                "cable-b",
+                "OpenPort 2.0 (COM5)",
+                true,
+                med9::LinkHealth::Searching,
+                {}});
+            p.health = med9::LinkHealth::Searching;
+        } else {
+            p.health = med9::LinkHealth::DriverBlocked;
+            p.guidance = "Uninstall legacy openport.sys";
+        }
+        return p;
+    };
+    host.open = [&](std::string_view id) -> lp::HostOpenResult {
+        lp::HostOpenResult res;
+        if (id == "cable-b") {
+            res.label = "OpenPort 2.0 (COM5)";
+            res.health = med9::LinkHealth::Connected;
+            res.port = std::make_unique<MockCanPort>(cable_b_state);
+        }
+        return res;
+    };
+
+    auto link = lp::OpenPortTestAccess::create_with_host(0x01U, std::move(host), &clock);
+    link->select_cable("cable-b");
+    const auto s1 = link->poll();
+    REQUIRE(s1.health == med9::LinkHealth::Connected);
+    CHECK(s1.active_id == "cable-b");
+    CHECK(s1.preferred_id == "cable-b");
+    CHECK(!s1.auto_selected);
+
+    // Cable B unplugs between probe() (step 2) and read_vbatt(); post-drop reprobe sees only blocked cable-a.
+    cable_b_state->dead = true;
+    const auto drop_tick = link->poll();
+    CHECK(drop_tick.health == med9::LinkHealth::Searching);
+    CHECK(drop_tick.preferred_id == "cable-b");
+    CHECK(!drop_tick.auto_selected);
+    CHECK(drop_tick.guidance == "Selected OpenPort 2.0 cable is not connected.");
+    CHECK(!lp::OpenPortTestAccess::has_port(*link));
+}
+
+TEST_CASE("echo_ring_take rejects non-DLC-8 zero-extended frames without consuming the ring entry") {
+    std::deque<lp::CanFrame> ring;
+    ring.push_back(lp::CanFrame{0x740U, {0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU}});
+
+    const std::array<std::uint8_t, 7> seven_byte = {
+        0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU, 0x00U};
+    CHECK(!lp::echo_ring_take(ring, 0x740U, seven_byte));
+    CHECK(ring.size() == 1U);
+
+    // Exact-length (6 bytes) still matches.
+    const std::array<std::uint8_t, 6> exact_six = {
+        0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU};
+    CHECK(lp::echo_ring_take(ring, 0x740U, exact_six));
+    CHECK(ring.empty());
+
+    // 2-byte zero-extended frame must not match a 1-byte TX record.
+    ring.push_back(lp::CanFrame{0x740U, {0xB1U}});
+    const std::array<std::uint8_t, 2> two_byte = {0xB1U, 0x00U};
+    CHECK(!lp::echo_ring_take(ring, 0x740U, two_byte));
+    CHECK(ring.size() == 1U);
+}
+
+TEST_CASE("OpenPortCanPort::read_can(0) drains past buffered TX echoes to return queued ECU frames") {
+    auto fake = std::make_shared<openport2::test::FakeOpenPortDevice>();
+    std::unique_ptr<openport2::Device> dev;
+    const auto st = openport2::detail::open_with_pipe(
+        fake->make_pipe(), "Fake OpenPort 2.0", 500'000U, dev);
+    REQUIRE(st.ok());
+    REQUIRE(dev != nullptr);
+
+    std::uint32_t filter_id = 0U;
+    REQUIRE(dev->add_pass_filter(0U, 0U, filter_id).ok());
+
+    auto port = lp::OpenPortTestAccess::wrap_openport_device(std::move(dev));
+
+    const std::vector<std::uint8_t> echo_payload = {
+        0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU, 0x00U, 0x00U};
+    const std::vector<std::uint8_t> ecu_payload = {
+        0xA1U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU};
+
+    // Case 1: Hardware TX echo (flags=0x20) followed immediately by real ECU frame.
+    fake->inject_can_rx(0x740U, echo_payload, 1000U, 0x20U);
+    fake->inject_can_rx(0x300U, ecu_payload, 1001U, 0x00U);
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+
+    const auto r1 = port->read_can(0U);
+    REQUIRE(r1.ok());
+    REQUIRE(r1.value().has_value());
+    CHECK(r1.value()->can_id == 0x300U);
+    CHECK(r1.value()->data == ecu_payload);
+
+    // Case 2: PadTo8 content echo (flags=0x00) followed immediately by real ECU frame.
+    const std::vector<std::uint8_t> tx_a0 = {0xA0U, 0x0FU, 0xCAU, 0xFFU, 0x05U, 0xFFU};
+    REQUIRE(port->write_can(0x740U, tx_a0, 100U).ok());
+    fake->inject_can_rx(0x740U, echo_payload, 2000U, 0x00U);
+    fake->inject_can_rx(0x300U, ecu_payload, 2001U, 0x00U);
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+
+    const auto r2 = port->read_can(0U);
+    REQUIRE(r2.ok());
+    REQUIRE(r2.value().has_value());
+    CHECK(r2.value()->can_id == 0x300U);
+    CHECK(r2.value()->data == ecu_payload);
+
+    port->close();
 }

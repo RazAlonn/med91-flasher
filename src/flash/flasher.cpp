@@ -347,6 +347,15 @@ Med9Flasher::DetailedExchange Med9Flasher::exchange_detailed(
     const double t0 = clock_.now_sec();
     // Strip leading KWP 80 LL framing (e.g. car-observed 80 03 7F 10 78 -> 7F 10 78).
     Bytes resp = proto::strip_kwp_header(tx_.send(msg));
+    if (resp.empty() && tx_.device_lost()) {
+        record_frame(what, msg, resp, t0);
+        return DetailedExchange{
+            Error::device_open(std::string{what} + ": OpenPort 2.0 cable disconnected"),
+            false,
+            false,
+            std::nullopt,
+        };
+    }
 
     const double end = clock_.now_sec() + pending_deadline_sec;
     double last_rx = clock_.now_sec();
@@ -371,6 +380,15 @@ Med9Flasher::DetailedExchange Med9Flasher::exchange_detailed(
             }
             clock_.sleep_sec(kPollGapSec);
             resp = proto::strip_kwp_header(tx_.recv());
+            if (resp.empty() && tx_.device_lost()) {
+                record_frame(what, msg, resp, t0);
+                return DetailedExchange{
+                    Error::device_open(std::string{what} + ": OpenPort 2.0 cable disconnected"),
+                    answered,
+                    false,
+                    std::nullopt,
+                };
+            }
             continue;
         }
         if (resp.empty()) {
@@ -393,6 +411,15 @@ Med9Flasher::DetailedExchange Med9Flasher::exchange_detailed(
             }
             clock_.sleep_sec(kPollGapSec);
             resp = proto::strip_kwp_header(tx_.recv());
+            if (resp.empty() && tx_.device_lost()) {
+                record_frame(what, msg, resp, t0);
+                return DetailedExchange{
+                    Error::device_open(std::string{what} + ": OpenPort 2.0 cable disconnected"),
+                    answered,
+                    false,
+                    std::nullopt,
+                };
+            }
             continue;
         }
         break;
@@ -485,11 +512,20 @@ Med9Flasher::DetailedExchange Med9Flasher::poll_routine_detailed(
             };
         }
         tx_.keep_alive();
+        if (tx_.device_lost()) {
+            return DetailedExchange{
+                Error::device_open(std::string{what} + ": OpenPort 2.0 cable disconnected"),
+                saw_reply,
+                false,
+                std::nullopt,
+            };
+        }
         DetailedExchange ex = exchange_detailed(req, std::nullopt, poll_what, 0.0);
         saw_reply = saw_reply || ex.answered;
 
         if (!ex.result.ok()) {
-            if (ex.result.error().kind == ErrorKind::Aborted) {
+            if (ex.result.error().kind == ErrorKind::Aborted ||
+                ex.result.error().kind == ErrorKind::DeviceOpen) {
                 return ex;
             }
             if (ex.is_nrc) {
@@ -546,7 +582,7 @@ Result<Bytes> Med9Flasher::poll_routine(std::uint8_t rid, std::string_view what,
 Done Med9Flasher::reconnect(ReconnectReason reason, std::string_view diag_label) {
     const std::string label = reconnect_label(reason, diag_label);
     if (reason == ReconnectReason::Initial) {
-        tx_.close();
+        tx_.reset_channel();
         ecu_ident_.clear();
         ecu_ident_lids_.clear();
     }
@@ -618,6 +654,8 @@ Bytes Med9Flasher::read_ecu_ident() {
                 chunks.insert(chunks.end(), resp.begin() + 2, resp.end());
                 per_lid.push_back(IdentLid{lid, Bytes(resp.begin() + 2, resp.end())});
             }
+        } else if (r.error().kind == ErrorKind::DeviceOpen) {
+            break;
         }
     }
     if (!per_lid.empty()) {
@@ -801,14 +839,17 @@ Done Med9Flasher::flash_region(
             }
             erase_confirmed = true;
             say("  erase confirmed (33 C4 status " + format_hex2(status) + ")");
-        } else if (poll_ex.result.error().kind == ErrorKind::Aborted || poll_ex.is_nrc) {
+        } else if (poll_ex.result.error().kind == ErrorKind::Aborted ||
+                   poll_ex.result.error().kind == ErrorKind::DeviceOpen ||
+                   poll_ex.is_nrc) {
             return std::move(poll_ex.result).error();
         } else {
             say("  (erase poll not answered -> the TP2.0 channel dropped during the long async "
                 "erase (a transport event, not an ECU reset); will reconnect and re-verify)");
             erase_reset = true;
         }
-    } else if (erase_ex.result.error().kind == ErrorKind::Aborted) {
+    } else if (erase_ex.result.error().kind == ErrorKind::Aborted ||
+               erase_ex.result.error().kind == ErrorKind::DeviceOpen) {
         return std::move(erase_ex.result).error();
     } else if (erase_ex.is_nrc) {
         // The ECU refused the erase request, so nothing was erased or written.
@@ -852,7 +893,8 @@ Done Med9Flasher::flash_region(
                             hex_compact(re_resp) + ", expected 0xC4)");
                     }
                 } else {
-                    if (re_ex.result.error().kind == ErrorKind::Aborted) {
+                    if (re_ex.result.error().kind == ErrorKind::Aborted ||
+                        re_ex.result.error().kind == ErrorKind::DeviceOpen) {
                         return std::move(re_ex.result).error();
                     }
                     if (re_ex.is_nrc) {
@@ -882,7 +924,9 @@ Done Med9Flasher::flash_region(
                         format_hex2(status) + " -- aborting before any write");
                 }
                 say("  erase re-confirmed after reconnect (33 C4 status " + format_hex2(status) + ")");
-            } else if (rev_ex.result.error().kind == ErrorKind::Aborted || rev_ex.is_nrc) {
+            } else if (rev_ex.result.error().kind == ErrorKind::Aborted ||
+                       rev_ex.result.error().kind == ErrorKind::DeviceOpen ||
+                       rev_ex.is_nrc) {
                 return std::move(rev_ex.result).error();
             } else {
                 return Error::timeout(
@@ -905,7 +949,9 @@ Done Med9Flasher::flash_region(
         if (dl_ex.result.ok()) {
             break;
         }
-        if (dl_ex.result.error().kind == ErrorKind::Aborted || dl_ex.is_nrc) {
+        if (dl_ex.result.error().kind == ErrorKind::Aborted ||
+            dl_ex.result.error().kind == ErrorKind::DeviceOpen ||
+            dl_ex.is_nrc) {
             return std::move(dl_ex.result).error();
         }
         if (dl_attempt == 2) {
@@ -1135,7 +1181,8 @@ Result<FlashVerdict> Med9Flasher::flash_cal(PreparedCal&& cal, std::string_view 
     DetailedExchange prog_ex =
         exchange_detailed(wire::f_start_programming(), 0x50U, "start programming", 6.0);
     if (!prog_ex.result.ok()) {
-        if (prog_ex.result.error().kind == ErrorKind::Aborted) {
+        if (prog_ex.result.error().kind == ErrorKind::Aborted ||
+            prog_ex.result.error().kind == ErrorKind::DeviceOpen) {
             return std::move(prog_ex.result).error();
         }
         if (prog_ex.is_nrc) {

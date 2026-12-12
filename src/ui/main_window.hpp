@@ -23,6 +23,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,12 +41,12 @@ protected:
 private:
     void on_poll_tick();
     void apply_snapshot(const Snapshot& snap);
-    void sync_driver_combo(const Snapshot& snap);
+    void sync_cable_controls(const Snapshot& snap);
     void sync_ecu_identity(const Snapshot& snap);
     void sync_log_drawer(const Snapshot& snap);
     void update_log_toggle_button();
 
-    void on_driver_changed(int index);
+    void on_cable_changed(int index);
     void on_identify();
     void on_write();
     void on_abort();
@@ -57,12 +58,16 @@ private:
     Engine& engine_;
     bool write_dialog_open_ = false;
     bool flash_posted_pending_ = false;
-    bool driver_combo_initialized_ = false;
+    bool identify_posted_pending_ = false;
+    std::uint64_t identify_posted_log_seq_ = 0U;
+    bool cable_combo_initialized_ = false;
     bool log_expanded_ = false;
     bool log_has_unseen_warning_ = false;
     std::uint64_t last_seen_log_seq_ = 0U;
-    std::vector<DriverInfo> last_drivers_;
-    std::string last_selected_dll_;
+    std::vector<CableOption> last_cables_;
+    std::optional<std::string> pending_cable_select_;
+    std::string last_synced_cable_id_;
+    std::string last_missing_cable_id_;
     std::vector<LogEntry> last_log_;
     QElapsedTimer flash_timer_;
     bool flash_timer_running_ = false;
@@ -76,16 +81,17 @@ private:
     QWidget central_widget_;
     QVBoxLayout root_layout_;
 
-    // Header card: OpenPort driver selector, presence status, and live voltage.
+    // Header card: OpenPort cable status/picker, guidance line, and live voltage.
     QFrame header_card_;
     QVBoxLayout header_layout_;
     QWidget header_top_row_;
     QHBoxLayout header_top_layout_;
-    QLabel driver_label_;
-    QComboBox driver_combo_;
+    QLabel cable_label_;
+    QLabel cable_badge_;
+    QComboBox cable_combo_;
     QLabel voltage_title_;
     QLabel voltage_value_;
-    QLabel driver_presence_label_;
+    QLabel cable_guidance_label_;
 
     // ECU Data card (container -> grid layout -> leaf labels).
     QGroupBox ecu_group_;

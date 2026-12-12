@@ -11,8 +11,6 @@
 #include <variant>
 #include <vector>
 
-static_assert(sizeof(void*) == 4, "med91-flasher must be built as 32-bit x86.");
-
 namespace med9 {
 
 class Transport;
@@ -23,7 +21,6 @@ using ClockFactory = std::function<std::unique_ptr<Clock>()>;
 
 struct EngineConfig {
     std::string data_dir;
-    std::string driver_dll_path;
 };
 
 enum class Activity {
@@ -44,12 +41,31 @@ struct UiGates {
     bool can_measure = false;
     bool can_faults = false;
     bool can_abort = false;
-    bool can_change_driver = false;
+    bool can_change_cable = false;
 };
 
-struct DriverInfo {
-    std::string name;
-    std::string dll_path;
+enum class CableState {
+    Searching,
+    Connected,
+    DriverBlocked,
+    PermissionDenied,
+    Busy,
+};
+
+struct CableOption {
+    std::string id;
+    std::string label;
+    bool ready = true;
+};
+
+struct LinkSnapshot {
+    CableState state = CableState::Searching;
+    std::string active_id;
+    std::string active_label;
+    std::string guidance;
+    std::vector<CableOption> choices;
+    bool auto_selected = true;
+    std::string preferred_id;
 };
 
 enum class VoltageStatus {
@@ -135,8 +151,8 @@ struct LogEntry {
     std::uint64_t seq = 0;
 };
 
-struct CmdSelectDriver {
-    std::string dll_path;
+struct CmdSelectCable {
+    std::string cable_id;
 };
 
 struct CmdIdentify {};
@@ -170,7 +186,7 @@ struct CmdReadFreezeFrame {
 struct CmdClearFaults {};
 
 using Command = std::variant<
-    CmdSelectDriver,
+    CmdSelectCable,
     CmdIdentify,
     CmdConnectSecurity,
     CmdFlashCal,
@@ -184,9 +200,7 @@ using Command = std::variant<
 struct Snapshot {
     Activity activity = Activity::Idle;
     UiGates gates;
-    std::vector<DriverInfo> drivers;
-    std::string selected_driver_dll;
-    bool driver_present = false;
+    LinkSnapshot link;
     VoltageSnapshot voltage;
     bool has_identity = false;
     EcuIdentity identity;

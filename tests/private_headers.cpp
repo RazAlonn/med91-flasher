@@ -97,8 +97,9 @@ bool is_qt_header(std::string_view target) {
            low == "qstring.h" || low == "qapplication.h" || low == "qmainwindow.h";
 }
 
-bool is_windows_header(std::string_view target) {
-    static const std::set<std::string> kWinHeaders = {
+bool is_os_header(std::string_view target) {
+    static const std::set<std::string> kOsHeaders = {
+        // Windows / WinUSB
         "windows.h",
         "winsock.h",
         "winsock2.h",
@@ -112,6 +113,11 @@ bool is_windows_header(std::string_view target) {
         "objbase.h",
         "ole2.h",
         "setupapi.h",
+        "cfgmgr32.h",
+        "devpkey.h",
+        "initguid.h",
+        "winusb.h",
+        "usbioctl.h",
         "shellapi.h",
         "shlobj.h",
         "shlwapi.h",
@@ -126,11 +132,22 @@ bool is_windows_header(std::string_view target) {
         "synchapi.h",
         "processthreadsapi.h",
         "libloaderapi.h",
+        // POSIX / Unix
+        "unistd.h",
+        "termios.h",
+        "poll.h",
+        "pthread.h",
+        "dlfcn.h",
+        "dirent.h",
     };
     const std::string low = to_lower_ascii(target);
+    if (starts_with(low, "sys/") || starts_with(low, "netinet/") || starts_with(low, "arpa/") ||
+        starts_with(low, "iokit/") || starts_with(low, "corefoundation/") || starts_with(low, "mach/")) {
+        return true;
+    }
     const std::size_t slash = low.rfind('/');
     const std::string base = (slash == std::string::npos) ? low : low.substr(slash + 1);
-    return kWinHeaders.find(base) != kWinHeaders.end();
+    return kOsHeaders.find(base) != kOsHeaders.end();
 }
 
 bool is_module_allowed(std::string_view from_mod, std::string_view target_mod) {
@@ -166,7 +183,7 @@ std::string strip_line_comment(std::string_view line) {
 struct ModuleIndex {
     // Public header filename (e.g. "flasher.hpp") -> owning module name (e.g. "flash").
     std::unordered_map<std::string, std::string> public_header_owner;
-    // Set of relative paths inside each module's private/ folder, e.g. "link/private/j2534.hpp".
+    // Set of relative paths inside each module's private/ folder, e.g. "link/private/can_port.hpp".
     std::set<std::string> private_files;
 };
 
@@ -182,9 +199,7 @@ std::vector<std::string> check_source_content(
         return violations;
     }
     const std::string mod = norm_rel.substr(0, first_slash);
-
-    const bool allow_reinterpret =
-        (norm_rel == "link/private/j2534.cpp") || (norm_rel == "link/j2534_discovery.cpp");
+    const bool in_link_private = starts_with(norm_rel, "link/private/");
 
     std::istringstream iss(content);
     std::string line;
@@ -193,10 +208,10 @@ std::vector<std::string> check_source_content(
         ++line_no;
         const std::string code_part = strip_line_comment(line);
 
-        if (!allow_reinterpret && contains_token(code_part, "reinterpret_cast")) {
+        if (contains_token(code_part, "reinterpret_cast")) {
             violations.push_back(
                 norm_rel + ":" + std::to_string(line_no) +
-                ": reinterpret_cast is forbidden outside link/private/j2534.cpp and link/j2534_discovery.cpp");
+                ": reinterpret_cast is forbidden inside src/");
         }
 
         std::string target;
@@ -224,11 +239,18 @@ std::vector<std::string> check_source_content(
                 ": Qt header \"" + target + "\" is forbidden outside src/ui/");
         }
 
-        // 3. No Windows headers outside src/link/.
-        if (mod != "link" && is_windows_header(target)) {
+        // 3. No OS / WinUSB / POSIX / IOKit headers outside src/link/private/.
+        if (!in_link_private && is_os_header(target)) {
             violations.push_back(
                 norm_rel + ":" + std::to_string(line_no) +
-                ": Windows header \"" + target + "\" is forbidden outside src/link/");
+                ": OS header \"" + target + "\" is forbidden outside src/link/private/");
+        }
+
+        // 3b. openport2 library headers are confined to src/link/private/.
+        if (!in_link_private && starts_with(target_lower, "openport2/")) {
+            violations.push_back(
+                norm_rel + ":" + std::to_string(line_no) +
+                ": openport2 header \"" + target + "\" is confined to src/link/private/");
         }
 
         // 4. nlohmann/json.hpp is private to src/diag/.
@@ -268,7 +290,7 @@ std::vector<std::string> check_source_content(
 bool run_self_tests(const ModuleIndex& real_index) {
     ModuleIndex idx = real_index;
     idx.private_files.insert("flash/private/erase.hpp");
-    idx.private_files.insert("link/private/j2534.hpp");
+    idx.private_files.insert("link/private/can_port.hpp");
 
     auto expect_violation = [&](const std::string& rel, const std::string& snippet, const char* label) -> bool {
         const auto v = check_source_content(rel, snippet, idx);
@@ -295,9 +317,16 @@ bool run_self_tests(const ModuleIndex& real_index) {
     ok = expect_clean("flash/flasher.cpp", "#include \"private/erase.hpp\"\n", "own private/") && ok;
     ok = expect_violation("core/result.cpp", "#include <QString>\n", "Qt outside ui") && ok;
     ok = expect_clean("ui/main.cpp", "#include <QMainWindow>\n#include \"engine.hpp\"\n", "Qt + engine.hpp inside ui") && ok;
-    ok = expect_violation("flash/flasher.cpp", "#include <Windows.h>\n", "Windows.h outside link") && ok;
-    ok = expect_clean("link/j2534_discovery.cpp", "#include <windows.h>\nauto p = reinterpret_cast<void*>(0);\n", "Windows.h + reinterpret_cast in allowlist") && ok;
-    ok = expect_violation("flash/flasher.cpp", "auto p = reinterpret_cast<void*>(0);\n", "reinterpret_cast outside allowlist") && ok;
+    ok = expect_violation("flash/flasher.cpp", "#include <Windows.h>\n", "Windows.h outside link/private") && ok;
+    ok = expect_violation("link/capture.cpp", "#include <windows.h>\n", "Windows.h in link public cpp") && ok;
+    ok = expect_violation("link/capture.cpp", "#include <unistd.h>\n", "POSIX unistd.h outside link/private") && ok;
+    ok = expect_violation("engine/engine.cpp", "#include <IOKit/IOKitLib.h>\n", "IOKit outside link/private") && ok;
+    ok = expect_violation("core/result.cpp", "#include <winusb.h>\n", "winusb.h outside link/private") && ok;
+    ok = expect_violation("engine/engine.cpp", "#include \"openport2/device.hpp\"\n", "openport2 outside link/private") && ok;
+    ok = expect_clean("link/private/os_env.cpp", "#include <windows.h>\n", "Windows.h inside link/private") && ok;
+    ok = expect_clean("link/private/openport_can_port.cpp", "#include \"openport2/device.hpp\"\n", "openport2 inside link/private") && ok;
+    ok = expect_violation("link/private/openport_can_port.cpp", "auto p = reinterpret_cast<void*>(0);\n", "reinterpret_cast forbidden even in link/private") && ok;
+    ok = expect_violation("flash/flasher.cpp", "auto p = reinterpret_cast<void*>(0);\n", "reinterpret_cast outside link") && ok;
     ok = expect_violation("ui/main.cpp", "#include \"result.hpp\"\n", "ui including result.hpp") && ok;
     ok = expect_violation("faults/faults.cpp", "#include \"flasher.hpp\"\n", "faults including flasher.hpp") && ok;
     ok = expect_violation("diag/diag.cpp", "#include \"faults.hpp\"\n", "med9read including faults.hpp") && ok;

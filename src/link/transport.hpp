@@ -99,6 +99,14 @@ public:
     // Read OBD-line voltage (J2534 READ_VBATT).
     virtual VoltageReading read_voltage() = 0;
 
+    // Tear down any active TP2.0 channel without closing an open adapter handle.
+    // Defaults to close() for test doubles that have no separate adapter handle.
+    virtual void reset_channel() noexcept { close(); }
+
+    // True when the underlying adapter handle was lost on the last data-path operation.
+    // Cleared on channel_setup(), reset_channel(), and close().
+    [[nodiscard]] virtual bool device_lost() const noexcept { return false; }
+
     // Release interface / J2534 handles.
     virtual void close() noexcept = 0;
 

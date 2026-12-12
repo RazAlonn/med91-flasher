@@ -1,4 +1,4 @@
-"""Verify PE32 (i386) machine header, static linking, data/*.json staging, and string hygiene."""
+"""Verify PE32+ (x64) machine header, static linking, data/*.json staging, and string hygiene."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import struct
 import sys
 from pathlib import Path
 
-IMAGE_FILE_MACHINE_I386 = 0x014C
+IMAGE_FILE_MACHINE_AMD64 = 0x8664
 REQUIRED_DATA_FILES = (
     "ecu_map.json",
     "measuring_axx.json",
@@ -30,13 +30,19 @@ def parse_pe(data: bytes) -> tuple[int, list[str]]:
 
     opt_off = coff_off + 20
     opt_magic = struct.unpack_from("<H", data, opt_off)[0]
-    if opt_magic != 0x10B:  # PE32
+    if opt_magic == 0x20B:  # PE32+
+        num_rvas_off = opt_off + 108
+        imp_dir_off = opt_off + 120
+    elif opt_magic == 0x10B:  # PE32
+        num_rvas_off = opt_off + 92
+        imp_dir_off = opt_off + 104
+    else:
         return machine, []
 
-    num_rvas = struct.unpack_from("<I", data, opt_off + 92)[0]
+    num_rvas = struct.unpack_from("<I", data, num_rvas_off)[0]
     imports: list[str] = []
     if num_rvas >= 2:
-        imp_rva, _imp_size = struct.unpack_from("<II", data, opt_off + 96 + 8)
+        imp_rva, _imp_size = struct.unpack_from("<II", data, imp_dir_off)
         if imp_rva != 0:
             sections = []
             sec_off = opt_off + opt_size
@@ -104,7 +110,7 @@ def check_release_data(exe_path: Path) -> None:
 def _make_same_length_dot_prefix(span: int) -> bytes:
     """Build a relative '.' path of exact byte length `span` with zero embedded NULs.
 
-    MSVC /O2 constant-folds strlen(qt_configure_prefix_path_str + 12) inside static Qt5Core.lib.
+    MSVC /O2 constant-folds strlen(qt_configure_prefix_path_str + 12) inside static QtCore.lib.
     Replacing the prefix with '.' + NUL padding makes Qt construct a QString with embedded '\\0'
     characters, which triggers qWarning("Broken filename passed to function") inside
     QLoggingRegistry::initializeRules() and self-deadlocks QLoggingRegistry's non-recursive mutex
@@ -138,7 +144,7 @@ def scrub_qt_prefix(exe_path: Path) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("exe", type=Path)
-    parser.add_argument("--pe-only", action="store_true", help="Only verify PE i386 machine type")
+    parser.add_argument("--pe-only", action="store_true", help="Only verify PE x64 machine type")
     parser.add_argument(
         "--scrub-qt-prefix",
         action="store_true",
@@ -158,19 +164,19 @@ def main() -> int:
 
     raw = args.exe.read_bytes()
     machine, imports = parse_pe(raw)
-    if machine != IMAGE_FILE_MACHINE_I386:
+    if machine != IMAGE_FILE_MACHINE_AMD64:
         print(
-            f"ERROR: {args.exe.name} PE machine is 0x{machine:04X}, expected 0x014C (IMAGE_FILE_MACHINE_I386)",
+            f"ERROR: {args.exe.name} PE machine is 0x{machine:04X}, expected 0x8664 (IMAGE_FILE_MACHINE_AMD64)",
             file=sys.stderr,
         )
         return 1
 
     if args.pe_only:
-        print(f"OK: {args.exe.name} is PE32 i386 (0x014C)")
+        print(f"OK: {args.exe.name} is PE32+ x64 (0x8664)")
         return 0
 
-    # Release checks: no loose Qt/CRT/setupapi DLL imports, no local paths, staged data/*.json.
-    forbidden_prefixes = ("qt5", "vcruntime", "msvcp", "ucrtbase", "api-ms-win-crt", "setupapi")
+    # Release checks: no loose Qt/CRT/WinUSB DLL imports, no local paths, staged data/*.json.
+    forbidden_prefixes = ("qt5", "qt6", "vcruntime", "msvcp", "ucrtbase", "api-ms-win-crt", "winusb")
     bad_imports = [
         dll for dll in imports if dll.lower().startswith(forbidden_prefixes)
     ]
@@ -190,7 +196,7 @@ def main() -> int:
 
     if b"qt_prfxpath=.\x00\x00" in raw:
         print(
-            f"ERROR: {args.exe.name} has NUL-padded qt_prfxpath=. which deadlocks static Qt5Core at startup",
+            f"ERROR: {args.exe.name} has NUL-padded qt_prfxpath=. which deadlocks static QtCore at startup",
             file=sys.stderr,
         )
         return 1
@@ -198,7 +204,7 @@ def main() -> int:
     check_release_data(args.exe)
 
     print(
-        f"OK: {args.exe.name} ({len(raw):,} bytes): PE32 i386, static Qt/CRT "
+        f"OK: {args.exe.name} ({len(raw):,} bytes): PE32+ x64, static Qt/CRT "
         f"({len(imports)} OS DLL imports), no local paths, 4 data/*.json staged"
     )
     return 0

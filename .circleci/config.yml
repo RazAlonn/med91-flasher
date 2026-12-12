@@ -1,0 +1,271 @@
+version: 2.1
+
+parameters:
+  run_release:
+    type: boolean
+    default: false
+    description: "Set to true when triggering a manual release build from the CircleCI UI."
+  release_tag:
+    type: string
+    default: ""
+    description: "Target release tag (e.g. v1.1.0) for manual triggers. Ignored on git tag pushes."
+
+commands:
+  upload-to-github-release:
+    parameters:
+      artifact_path:
+        type: string
+    steps:
+      - run:
+          name: Upload asset to GitHub Release (if GITHUB_TOKEN is set)
+          command: |
+            set -euo pipefail
+            TAG="${CIRCLE_TAG:-<< pipeline.parameters.release_tag >>}"
+            if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+              echo "GITHUB_TOKEN is not set; skipping GitHub Release upload."
+              echo "Download the build from CircleCI's Artifacts tab instead."
+              exit 0
+            fi
+            if [[ -z "$TAG" ]]; then
+              echo "No release tag specified; skipping GitHub Release upload."
+              exit 0
+            fi
+
+            ASSET="<< parameters.artifact_path >>"
+            NAME="$(basename "$ASSET")"
+            REPO="${CIRCLE_PROJECT_USERNAME}/${CIRCLE_PROJECT_REPONAME}"
+            API="https://api.github.com/repos/${REPO}"
+
+            RELEASE_JSON="$(curl -fsSL \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "${API}/releases/tags/${TAG}")"
+
+            RELEASE_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' <<< "$RELEASE_JSON")"
+            EXISTING_ID="$(python3 -c 'import json,sys; name=sys.argv[1]; assets=json.load(sys.stdin).get("assets",[]); print(next((a["id"] for a in assets if a["name"]==name), ""))' "$NAME" <<< "$RELEASE_JSON")"
+
+            if [[ -n "$EXISTING_ID" ]]; then
+              echo "Replacing existing asset ${NAME} (id ${EXISTING_ID}) on ${TAG}..."
+              curl -fsSL -X DELETE \
+                -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+                -H "Accept: application/vnd.github+json" \
+                "${API}/releases/assets/${EXISTING_ID}"
+            fi
+
+            echo "Uploading ${NAME} to GitHub Release ${TAG}..."
+            curl -fsSL -X POST \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@${ASSET}" \
+              "https://uploads.github.com/repos/${REPO}/releases/${RELEASE_ID}/assets?name=${NAME}" >/dev/null
+            echo "Uploaded ${NAME} to ${REPO} release ${TAG}."
+
+jobs:
+  build-macos-arm64:
+    macos:
+      xcode: "27.1.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Initialize git submodules
+          command: git submodule update --init --recursive
+      - run:
+          name: Install build dependencies (CMake, Ninja, Qt 6)
+          command: |
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install cmake ninja qt@6
+      - run:
+          name: Run ASan+UBSan tests
+          command: bash tools/build.sh asan
+      - run:
+          name: Build macOS arm64 release bundle
+          command: bash tools/build.sh release
+      - run:
+          name: Bundle Qt frameworks and package zip
+          command: |
+            set -euo pipefail
+            TAG="${CIRCLE_TAG:-<< pipeline.parameters.release_tag >>}"
+            TAG="${TAG:-dev}"
+            APP="build/release/med91-flasher.app"
+
+            /opt/homebrew/opt/qt@6/bin/macdeployqt "$APP" -verbose=1
+            # Ad-hoc re-sign after macdeployqt rewrites dylib install names (required on Apple Silicon).
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep --strict "$APP"
+
+            mkdir -p dist
+            OUT="dist/med91-flasher-${TAG}-macos-arm64.zip"
+            ditto -c -k --sequesterRsrc --keepParent "$APP" "$OUT"
+            shasum -a 256 "$OUT" | tee "${OUT}.sha256"
+            echo "export ARTIFACT_FILE=${OUT}" >> "$BASH_ENV"
+      - store_artifacts:
+          path: dist
+          destination: macos-arm64
+      - upload-to-github-release:
+          artifact_path: "${ARTIFACT_FILE}"
+
+  build-linux-x64:
+    docker:
+      - image: cimg/base:current-24.04
+    resource_class: medium
+    environment:
+      DEBIAN_FRONTEND: noninteractive
+      QT_VERSION: "6.8.3"
+      QT_ROOT: "/opt/qt/6.8.3/gcc_64"
+    steps:
+      - checkout
+      - run:
+          name: Initialize git submodules
+          command: git submodule update --init --recursive
+      - run:
+          name: Install system dependencies
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends \
+              build-essential clang cmake ninja-build pkg-config \
+              patchelf file python3 python3-pip \
+              libgl1-mesa-dev libegl1 libopengl0 \
+              libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 \
+              libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+              libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+              libxcb-util1 libxcb-xinerama0 libxcb-xkb1 \
+              libdbus-1-3 libfontconfig1 libfreetype6
+            sudo mkdir -p /opt/qt
+            sudo chown -R "$(id -u):$(id -g)" /opt/qt
+      - restore_cache:
+          keys:
+            - qt-linux-x64-6.8.3-v1
+      - run:
+          name: Install Qt 6.8.3 (via aqtinstall)
+          command: |
+            if [[ ! -d "$QT_ROOT/lib/cmake/Qt6" ]]; then
+              python3 -m pip install --break-system-packages aqtinstall
+              aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O /opt/qt
+            fi
+      - save_cache:
+          key: qt-linux-x64-6.8.3-v1
+          paths:
+            - /opt/qt
+      - run:
+          name: Run ASan+UBSan tests
+          command: CC=clang CXX=clang++ bash tools/build.sh asan
+      - run:
+          name: Build Linux x64 release
+          command: CC=clang CXX=clang++ MED9_QT_PREFIX="$QT_ROOT" bash tools/build.sh release
+      - run:
+          name: Bundle Qt runtime and package tar.gz
+          command: |
+            set -euo pipefail
+            TAG="${CIRCLE_TAG:-<< pipeline.parameters.release_tag >>}"
+            TAG="${TAG:-dev}"
+            PKG_NAME="med91-flasher-${TAG}-linux-x64"
+            PKG_DIR="dist/${PKG_NAME}"
+
+            rm -rf dist
+            mkdir -p "${PKG_DIR}/lib" "${PKG_DIR}/plugins/platforms"
+            cp build/release/med91-flasher "${PKG_DIR}/med91-flasher"
+            cp -R build/release/data "${PKG_DIR}/data"
+
+            for plat in libqxcb.so libqoffscreen.so; do
+              if [[ -f "${QT_ROOT}/plugins/platforms/${plat}" ]]; then
+                cp -a "${QT_ROOT}/plugins/platforms/${plat}" "${PKG_DIR}/plugins/platforms/"
+              fi
+            done
+            for subdir in xcbglintegrations platforminputcontexts imageformats; do
+              if [[ -d "${QT_ROOT}/plugins/${subdir}" ]]; then
+                mkdir -p "${PKG_DIR}/plugins/${subdir}"
+                cp -a "${QT_ROOT}/plugins/${subdir}/"*.so "${PKG_DIR}/plugins/${subdir}/" 2>/dev/null || true
+              fi
+            done
+
+            printf '[Paths]\nPlugins = plugins\n' > "${PKG_DIR}/qt.conf"
+
+            # Copy all Qt-provided shared libraries transitively required by the binary and plugins.
+            python3 - "$QT_ROOT" "$PKG_DIR" << 'PY'
+            import os, shutil, subprocess, sys
+
+            qt_root = os.path.realpath(sys.argv[1])
+            qt_lib = os.path.join(qt_root, "lib")
+            pkg_dir = os.path.realpath(sys.argv[2])
+            dst_lib = os.path.join(pkg_dir, "lib")
+
+            queue = [os.path.join(pkg_dir, "med91-flasher")]
+            for root, _, files in os.walk(os.path.join(pkg_dir, "plugins")):
+                for f in files:
+                    if f.endswith(".so"):
+                        queue.append(os.path.join(root, f))
+
+            seen = set()
+            copied = set()
+            env = dict(os.environ, LD_LIBRARY_PATH=qt_lib)
+            while queue:
+                target = queue.pop()
+                if target in seen:
+                    continue
+                seen.add(target)
+                out = subprocess.check_output(["ldd", target], env=env, text=True)
+                for line in out.splitlines():
+                    if "=>" not in line:
+                        continue
+                    rhs = line.split("=>", 1)[1].strip()
+                    path = rhs.split(" ", 1)[0]
+                    if not path.startswith(qt_lib + os.sep):
+                        continue
+                    soname = os.path.basename(path)
+                    if soname in copied:
+                        continue
+                    copied.add(soname)
+                    real_src = os.path.realpath(path)
+                    dst_path = os.path.join(dst_lib, soname)
+                    shutil.copy2(real_src, dst_path)
+                    queue.append(dst_path)
+            print(f"Bundled {len(copied)} Qt libraries into {dst_lib}")
+            PY
+
+            patchelf --set-rpath '$ORIGIN/lib' "${PKG_DIR}/med91-flasher"
+            find "${PKG_DIR}/lib" -maxdepth 1 -type f -exec patchelf --set-rpath '$ORIGIN' {} +
+            find "${PKG_DIR}/plugins" -name '*.so' -type f -exec patchelf --set-rpath '$ORIGIN/../../lib' {} +
+
+            # Verify no unresolved libraries or hardcoded /opt/qt references remain.
+            if ldd "${PKG_DIR}/med91-flasher" | grep -E "not found|/opt/qt"; then
+              echo "ERROR: Unbundled or missing library in med91-flasher" >&2
+              exit 1
+            fi
+            if ldd "${PKG_DIR}/plugins/platforms/libqxcb.so" | grep -E "not found|/opt/qt"; then
+              echo "ERROR: Unbundled or missing library in libqxcb.so" >&2
+              exit 1
+            fi
+
+            OUT="dist/${PKG_NAME}.tar.gz"
+            tar -C dist -czf "$OUT" "$PKG_NAME"
+            rm -rf "$PKG_DIR"
+            sha256sum "$OUT" | tee "${OUT}.sha256"
+            echo "export ARTIFACT_FILE=${OUT}" >> "$BASH_ENV"
+      - store_artifacts:
+          path: dist
+          destination: linux-x64
+      - upload-to-github-release:
+          artifact_path: "${ARTIFACT_FILE}"
+
+workflows:
+  release-on-tag:
+    jobs:
+      - build-macos-arm64:
+          filters:
+            tags:
+              only: /^v.*/
+            branches:
+              ignore: /.*/
+      - build-linux-x64:
+          filters:
+            tags:
+              only: /^v.*/
+            branches:
+              ignore: /.*/
+
+  manual-release:
+    when: << pipeline.parameters.run_release >>
+    jobs:
+      - build-macos-arm64
+      - build-linux-x64

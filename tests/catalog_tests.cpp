@@ -1,5 +1,6 @@
 #include "catalog.hpp"
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -7,6 +8,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#endif
 
 #include <doctest/doctest.h>
 
@@ -121,6 +123,7 @@ TEST_CASE("normalize_part_number strips ASCII control characters and separators"
     CHECK(res.value().engine_family(nul_padded) == std::optional<EngineFamily>{EngineFamily::Cdl});
 }
 
+#ifdef _WIN32
 TEST_CASE("DiagCatalog::load returns ErrorKind::Io on OS byte-range read failures") {
     auto lock_range = [](const std::filesystem::path& file, DWORD offset, DWORD len) -> HANDLE {
         const std::wstring wpath = file.wstring();
@@ -172,6 +175,7 @@ TEST_CASE("DiagCatalog::load returns ErrorKind::Io on OS byte-range read failure
         CHECK(res.error().kind == med9::ErrorKind::Io);
     }
 }
+#endif
 
 TEST_CASE("DiagCatalog strictly rejects missing, malformed, or out-of-range catalog JSON") {
     {
